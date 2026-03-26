@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WPS SITREP — Incursion Event Analysis Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050d1a;
+    --panel: #080f1f;
+    --panel2: #0b1426;
+    --border: #1a3a6b;
+    --border-bright: #2a5aab;
+    --accent: #00d4ff;
+    --accent2: #c9a84c;
+    --red: #ff3b3b;
+    --orange: #ff8c2a;
+    --green: #00ff8c;
+    --text: #c8d8f0;
+    --muted: #5a7aaa;
+    --critical: #ff3b3b;
+    --high: #ff8c2a;
+    --moderate: #f0d040;
+    --grid-line: rgba(0,212,255,0.06);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; top:0;left:0;right:0;bottom:0;
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed; top:0;left:0;right:0;bottom:0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrapper { position: relative; z-index: 1; }
+
+  /* TOP BAR */
+  .topbar {
+    background: rgba(5,13,26,0.97);
+    border-bottom: 2px solid var(--accent);
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px; position: sticky; top:0; z-index: 100;
+    box-shadow: 0 0 40px rgba(0,212,255,0.15);
+  }
+  .topbar-left { display:flex; align-items:center; gap:16px; }
+  .flag-stripe { width: 6px; height: 36px; background: linear-gradient(180deg, #0038a8 33%, #ce1126 33%, #ce1126 66%, #fcd116 66%); border-radius: 2px; }
+  .topbar-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 20px; letter-spacing: 3px; color: #fff; }
+  .topbar-sub { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-top: 2px; }
+  .status-pill { font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 2px; padding: 4px 12px; border-radius: 2px; border: 1px solid var(--critical); color: var(--critical); animation: blink 2s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  .clock { font-family: 'Share Tech Mono', monospace; font-size: 13px; color: var(--accent); letter-spacing: 2px; }
+
+  /* LAYOUT */
+  .main-grid { display: grid; grid-template-columns: 240px 1fr 1fr 1fr; gap: 2px; padding: 2px; }
+
+  /* PANEL */
+  .panel { background: var(--panel); border: 1px solid var(--border); position: relative; overflow: hidden; }
+  .panel::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; background:linear-gradient(90deg,transparent,var(--accent),transparent); opacity:0.4; }
+  .panel-header { padding: 10px 16px 8px; border-bottom: 1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .panel-title { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:11px; letter-spacing:3px; color:var(--accent); text-transform:uppercase; }
+  .panel-badge { font-family:'Share Tech Mono',monospace; font-size:9px; color:var(--muted); letter-spacing:1px; }
+  .panel-body { padding: 14px 16px; }
+
+  /* STAT ROW */
+  .stat-row { grid-column: 1/-1; display:grid; grid-template-columns:repeat(6,1fr); gap:2px; }
+  .stat-card { background:var(--panel2); border:1px solid var(--border); padding:16px; position:relative; overflow:hidden; animation: fadeUp 0.6s ease both; }
+  .stat-card::after { content:''; position:absolute; bottom:0;left:0;right:0; height:3px; }
+  .stat-card.red::after{background:var(--critical);} .stat-card.orange::after{background:var(--orange);} .stat-card.gold::after{background:var(--accent2);} .stat-card.blue::after{background:var(--accent);} .stat-card.green::after{background:var(--green);} .stat-card.purple::after{background:#a060ff;}
+  .stat-label { font-family:'Share Tech Mono',monospace; font-size:9px; color:var(--muted); letter-spacing:2px; margin-bottom:8px; text-transform:uppercase; }
+  .stat-value { font-family:'Barlow Condensed',sans-serif; font-weight:900; font-size:42px; line-height:1; margin-bottom:4px; }
+  .stat-card.red .stat-value{color:var(--critical);} .stat-card.orange .stat-value{color:var(--orange);} .stat-card.gold .stat-value{color:var(--accent2);} .stat-card.blue .stat-value{color:var(--accent);} .stat-card.green .stat-value{color:var(--green);} .stat-card.purple .stat-value{color:#a060ff;}
+  .stat-sub { font-family:'Barlow',sans-serif; font-size:11px; color:var(--muted); line-height:1.3; }
+
+  /* SIDEBAR */
+  .sidebar { grid-column:1; grid-row:2/6; display:flex; flex-direction:column; gap:2px; }
+
+  /* THREAT LIST */
+  .threat-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid rgba(26,58,107,0.4); }
+  .threat-item:last-child{border-bottom:none;}
+  .threat-icon { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .threat-icon.critical{background:var(--critical);box-shadow:0 0 8px var(--critical);} .threat-icon.high{background:var(--orange);box-shadow:0 0 6px var(--orange);} .threat-icon.moderate{background:var(--moderate);}
+  .threat-name { font-family:'Barlow Condensed',sans-serif; font-size:13px; font-weight:600; flex:1; line-height:1.2; }
+  .threat-level { font-family:'Share Tech Mono',monospace; font-size:9px; padding:2px 6px; border-radius:1px; }
+  .threat-level.critical{background:rgba(255,59,59,0.15);color:var(--critical);border:1px solid var(--critical);}
+  .threat-level.high{background:rgba(255,140,42,0.15);color:var(--orange);border:1px solid var(--orange);}
+  .threat-level.moderate{background:rgba(240,208,64,0.15);color:var(--moderate);border:1px solid var(--moderate);}
+
+  /* PHASE BARS */
+  .phase-bar{margin-bottom:10px;}
+  .phase-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:1px;margin-bottom:4px;display:flex;justify-content:space-between;}
+  .phase-track{height:6px;background:rgba(26,58,107,0.4);border-radius:1px;overflow:hidden;}
+  .phase-fill{height:100%;border-radius:1px;}
+
+  /* MAP */
+  .map-panel { grid-column:2/5; grid-row:2; }
+  .map-area { width:100%; height:340px; position:relative; overflow:hidden; background:radial-gradient(ellipse at 60% 40%,rgba(0,40,80,0.5) 0%,transparent 70%); }
+  .map-svg { width:100%; height:100%; }
+  @keyframes pulse { 0%{r:7;opacity:1;} 100%{r:18;opacity:0;} }
+  .pulse-ring { animation: pulse 2s ease-out infinite; }
+
+  /* CHART ROW */
+  .chart-row { grid-column:2/5; grid-row:3; display:grid; grid-template-columns:1fr 1fr 1fr; gap:2px; }
+
+  /* BAR CHART */
+  .bar-chart-wrap { height:180px; display:flex; align-items:flex-end; gap:6px; padding:10px 0 0; }
+  .bar-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end; }
+  .bar-fill-wrap { width:100%; display:flex; flex-direction:column; justify-content:flex-end; height:140px; }
+  .bar-fill { width:100%; border-radius:1px 1px 0 0; min-height:2px; animation:growUp 1s ease both; }
+  .bar-fill.critical{background:linear-gradient(180deg,var(--critical),rgba(255,59,59,0.3));}
+  .bar-fill.high{background:linear-gradient(180deg,var(--orange),rgba(255,140,42,0.3));}
+  .bar-fill.mixed{background:linear-gradient(180deg,var(--accent2),rgba(201,168,76,0.3));}
+  .bar-fill.blue{background:linear-gradient(180deg,var(--accent),rgba(0,212,255,0.3));}
+  @keyframes growUp{from{transform:scaleY(0);transform-origin:bottom;}to{transform:scaleY(1);transform-origin:bottom;}}
+  .bar-col:nth-child(1) .bar-fill{animation-delay:0.1s;} .bar-col:nth-child(2) .bar-fill{animation-delay:0.2s;} .bar-col:nth-child(3) .bar-fill{animation-delay:0.3s;} .bar-col:nth-child(4) .bar-fill{animation-delay:0.4s;} .bar-col:nth-child(5) .bar-fill{animation-delay:0.5s;} .bar-col:nth-child(6) .bar-fill{animation-delay:0.6s;} .bar-col:nth-child(7) .bar-fill{animation-delay:0.7s;} .bar-col:nth-child(8) .bar-fill{animation-delay:0.8s;}
+  .bar-label{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--muted);text-align:center;}
+  .bar-val{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;}
+
+  /* DONUT LEGEND */
+  .donut-wrap { height:190px; display:flex; align-items:center; justify-content:center; }
+  .legend-item{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+  .legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .legend-text{font-family:'Barlow',sans-serif;font-size:11px;color:var(--text);flex:1;}
+  .legend-pct{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);}
+
+  /* TABLE */
+  .table-row { grid-column:1/-1; grid-row:4; }
+  .incident-table{width:100%;border-collapse:collapse;}
+  .incident-table th{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;padding:8px 12px;border-bottom:1px solid var(--border);text-align:left;background:rgba(0,212,255,0.03);}
+  .incident-table td{font-family:'Barlow',sans-serif;font-size:12px;padding:9px 12px;border-bottom:1px solid rgba(26,58,107,0.3);vertical-align:top;}
+  .incident-table tr:hover td{background:rgba(0,212,255,0.03);}
+  .sev-badge{font-family:'Share Tech Mono',monospace;font-size:9px;padding:2px 7px;border-radius:1px;display:inline-block;}
+  .sev-badge.critical{background:rgba(255,59,59,0.15);color:var(--critical);border:1px solid rgba(255,59,59,0.5);}
+  .sev-badge.high{background:rgba(255,140,42,0.15);color:var(--orange);border:1px solid rgba(255,140,42,0.5);}
+  .table-scroll{max-height:300px;overflow-y:auto;}
+  .table-scroll::-webkit-scrollbar{width:4px;} .table-scroll::-webkit-scrollbar-track{background:var(--bg);} .table-scroll::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:2px;}
+
+  /* RECS */
+  .rec-grid{grid-column:1/-1;grid-row:5;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;}
+  .rec-card{background:var(--panel);border:1px solid var(--border);padding:16px;position:relative;animation:fadeUp 0.6s ease both;}
+  .rec-num{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:36px;color:rgba(0,212,255,0.1);position:absolute;top:10px;right:14px;line-height:1;}
+  .rec-cat{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--accent2);letter-spacing:2px;margin-bottom:6px;}
+  .rec-title{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;color:#fff;margin-bottom:6px;}
+  .rec-body{font-family:'Barlow',sans-serif;font-size:11px;color:var(--muted);line-height:1.5;}
+
+  /* FOOTER */
+  .footer-row{grid-column:1/-1;padding:10px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:rgba(5,13,26,0.9);}
+  .footer-text{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:1px;}
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+  .panel{animation:fadeUp 0.6s ease both;}
+
+  /* TOOLTIP */
+  .tooltip{position:fixed;background:rgba(8,15,31,0.97);border:1px solid var(--accent);padding:8px 12px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text);pointer-events:none;z-index:999;display:none;max-width:220px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="flag-stripe"></div>
+      <div>
+        <div class="topbar-title">WPS · SITREP DASHBOARD</div>
+        <div class="topbar-sub">WEST PHILIPPINE SEA ▸ INCURSION EVENT ANALYSIS ▸ TEMPORAL & SPATIAL PARAMETERS</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:24px;">
+      <div class="status-pill">● THREAT LEVEL: CRITICAL</div>
+      <div class="clock" id="clock">--:--:-- UTC</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+
+    <!-- STAT ROW -->
+    <div class="stat-row">
+      <div class="stat-card red" style="animation-delay:0.05s"><div class="stat-label">DFA PROTESTS FILED</div><div class="stat-value">200<span style="font-size:22px">+</span></div><div class="stat-sub">Diplomatic protests since 2022</div></div>
+      <div class="stat-card orange" style="animation-delay:0.1s"><div class="stat-label">RORE FORCE USES</div><div class="stat-value">10<span style="font-size:22px">+</span></div><div class="stat-sub">Confirmed force vs. resupply missions since 2021</div></div>
+      <div class="stat-card gold" style="animation-delay:0.15s"><div class="stat-label">PAFMM INCIDENTS</div><div class="stat-value">270</div><div class="stat-sub">Documented militia incidents 2012–2025</div></div>
+      <div class="stat-card blue" style="animation-delay:0.2s"><div class="stat-label">PEAK VESSEL COUNT</div><div class="stat-value">41</div><div class="stat-sub">Chinese warships+CCG simultaneously, May 2025</div></div>
+      <div class="stat-card green" style="animation-delay:0.25s"><div class="stat-label">ACTIVE FLASHPOINTS</div><div class="stat-value">6</div><div class="stat-sub">Features under continuous coercive pressure</div></div>
+      <div class="stat-card purple" style="animation-delay:0.3s"><div class="stat-label">PAFMM JOINT OPS</div><div class="stat-value">48<span style="font-size:22px">%</span></div><div class="stat-sub">Incidents with concurrent CCG coordination</div></div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="panel" style="animation-delay:0.2s">
+        <div class="panel-header"><div class="panel-title">SPATIAL RISK INDEX</div><div class="panel-badge">6 FEATURES</div></div>
+        <div class="panel-body">
+          <div class="threat-item"><div class="threat-icon critical"></div><div class="threat-name">Ayungin (2nd Thomas) Shoal</div><div class="threat-level critical">CRIT</div></div>
+          <div class="threat-item"><div class="threat-icon critical"></div><div class="threat-name">Bajo de Masinloc (Scarborough)</div><div class="threat-level critical">CRIT</div></div>
+          <div class="threat-item"><div class="threat-icon high"></div><div class="threat-name">Escoda (Sabina) Shoal</div><div class="threat-level high">HIGH</div></div>
+          <div class="threat-item"><div class="threat-icon high"></div><div class="threat-name">Rozul Reef</div><div class="threat-level high">HIGH</div></div>
+          <div class="threat-item"><div class="threat-icon high"></div><div class="threat-name">Pag-asa Island Area</div><div class="threat-level high">HIGH</div></div>
+          <div class="threat-item"><div class="threat-icon moderate"></div><div class="threat-name">Hasa-Hasa Shoal</div><div class="threat-level moderate">MOD</div></div>
+        </div>
+      </div>
+
+      <div class="panel" style="animation-delay:0.28s">
+        <div class="panel-header"><div class="panel-title">ESCALATION PHASE</div><div class="panel-badge">2021–2025</div></div>
+        <div class="panel-body">
+          <div class="phase-bar"><div class="phase-label"><span>I · BLOCKING</span><span>2021–22</span></div><div class="phase-track"><div class="phase-fill" style="width:35%;background:linear-gradient(90deg,#2a5aab,#00d4ff);"></div></div></div>
+          <div class="phase-bar"><div class="phase-label"><span>II · HARASSMENT</span><span>2023</span></div><div class="phase-track"><div class="phase-fill" style="width:60%;background:linear-gradient(90deg,var(--accent2),#ff8c2a);"></div></div></div>
+          <div class="phase-bar"><div class="phase-label"><span>III · VIOLENCE</span><span>2024</span></div><div class="phase-track"><div class="phase-fill" style="width:82%;background:linear-gradient(90deg,#ff8c2a,var(--critical));"></div></div></div>
+          <div class="phase-bar"><div class="phase-label"><span>IV · PLAN INTEG.</span><span>2025</span></div><div class="phase-track"><div class="phase-fill" style="width:97%;background:linear-gradient(90deg,var(--critical),#ff0000);"></div></div></div>
+        </div>
+      </div>
+
+      <div class="panel" style="animation-delay:0.36s">
+        <div class="panel-header"><div class="panel-title">CRITICAL EVENTS</div><div class="panel-badge">TOP 5</div></div>
+        <div class="panel-body">
+          <div style="display:flex;flex-direction:column;gap:11px;">
+            <div><div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--critical);letter-spacing:1px;">FEB 2023</div><div style="font-size:11px;line-height:1.35;">Laser attack on BRP Malapascua crew — first directed energy use</div></div>
+            <div><div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--critical);letter-spacing:1px;">JUN 17, 2024</div><div style="font-size:11px;line-height:1.35;">Armed CCG boarding; marines assaulted; weapons seized; marine lost thumb</div></div>
+            <div><div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--critical);letter-spacing:1px;">FEB 2025</div><div style="font-size:11px;line-height:1.35;">PLAN helicopter dangerous pass on PH maritime patrol aircraft</div></div>
+            <div><div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--critical);letter-spacing:1px;">AUG 11, 2025</div><div style="font-size:11px;line-height:1.35;">PLAN destroyer + CCG cutter collided intercepting PH patrol vessel</div></div>
+            <div><div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--high);letter-spacing:1px;">NOV 2025</div><div style="font-size:11px;line-height:1.35;">China declares Scarborough Shoal a "nature reserve"</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="animation-delay:0.44s">
+        <div class="panel-header"><div class="panel-title">TREND INDICATORS</div><div class="panel-badge">2023–2025</div></div>
+        <div class="panel-body">
+          <div style="display:flex;flex-direction:column;gap:8px;font-family:'Share Tech Mono',monospace;font-size:10px;">
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">INCIDENT FREQUENCY</span><span style="color:var(--critical);">▲ 3× ↑</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">GEOGRAPHIC SPREAD</span><span style="color:var(--critical);">EXPANDING</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">FORCE SEVERITY</span><span style="color:var(--critical);">ESCALATING</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">PLAN INTEGRATION</span><span style="color:var(--orange);">CONFIRMED</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">AIR DOMAIN THREAT</span><span style="color:var(--orange);">ACTIVE</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">CIVILIAN HARM</span><span style="color:var(--orange);">INCREASING</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">LAWFARE OPS</span><span style="color:var(--moderate);">ONGOING</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">BILATERAL TALKS</span><span style="color:var(--moderate);">TACTICAL</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAP PANEL -->
+    <div class="panel map-panel" style="animation-delay:0.25s;">
+      <div class="panel-header">
+        <div class="panel-title">INCIDENT SPATIAL DISTRIBUTION — WEST PHILIPPINE SEA</div>
+        <div class="panel-badge">UNCLOS EEZ 200NM · ARBITRAL AWARD 2016 · HOVER NODES FOR DETAIL</div>
+      </div>
+      <div class="map-area">
+        <svg class="map-svg" viewBox="0 0 700 330" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <radialGradient id="seaGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#0d2a4a"/>
+              <stop offset="100%" stop-color="#050d1a"/>
+            </radialGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="3" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <rect width="700" height="330" fill="url(#seaGrad)" rx="2"/>
+          <!-- EEZ boundary -->
+          <ellipse cx="350" cy="170" rx="290" ry="145" fill="none" stroke="rgba(0,212,255,0.15)" stroke-width="1.5" stroke-dasharray="6,4"/>
+          <text x="350" y="22" text-anchor="middle" fill="rgba(0,212,255,0.28)" font-family="Share Tech Mono" font-size="9" letter-spacing="2">— — PH EEZ (UNCLOS ART. 55–75) — —</text>
+          <!-- Grid -->
+          <line x1="0" y1="110" x2="700" y2="110" stroke="rgba(0,212,255,0.04)" stroke-width="1"/>
+          <line x1="0" y1="220" x2="700" y2="220" stroke="rgba(0,212,255,0.04)" stroke-width="1"/>
+          <line x1="175" y1="0" x2="175" y2="330" stroke="rgba(0,212,255,0.04)" stroke-width="1"/>
+          <line x1="350" y1="0" x2="350" y2="330" stroke="rgba(0,212,255,0.04)" stroke-width="1"/>
+          <line x1="525" y1="0" x2="525" y2="330" stroke="rgba(0,212,255,0.04)" stroke-width="1"/>
+          <!-- Luzon -->
+          <path d="M490,18 Q512,42 507,72 Q512,102 491,122 Q471,141 460,130 Q449,120 454,98 Q443,78 449,58 Q455,33 490,18Z" fill="rgba(28,58,28,0.75)" stroke="rgba(60,120,60,0.5)" stroke-width="1"/>
+          <text x="476" y="80" text-anchor="middle" fill="rgba(255,255,255,0.45)" font-family="Barlow Condensed" font-size="11" font-weight="700">LUZON</text>
+          <!-- Palawan -->
+          <path d="M313,158 Q292,180 270,212 Q254,242 260,262 Q266,272 281,266 Q297,242 317,210 Q337,174 332,158Z" fill="rgba(28,58,28,0.7)" stroke="rgba(60,120,60,0.4)" stroke-width="1"/>
+          <!-- Visayas -->
+          <circle cx="472" cy="202" r="13" fill="rgba(28,58,28,0.6)" stroke="rgba(60,120,60,0.35)" stroke-width="1"/>
+          <circle cx="502" cy="222" r="9" fill="rgba(28,58,28,0.6)" stroke="rgba(60,120,60,0.35)" stroke-width="1"/>
+          <!-- Mischief Reef (PRC controlled) -->
+          <circle cx="193" cy="168" r="11" fill="rgba(255,0,0,0.12)" stroke="rgba(255,59,59,0.55)" stroke-width="1.5" stroke-dasharray="4,2"/>
+          <text x="193" y="185" text-anchor="middle" fill="rgba(255,80,80,0.75)" font-family="Share Tech Mono" font-size="7">MISCHIEF RF</text>
+          <text x="193" y="195" text-anchor="middle" fill="rgba(255,80,80,0.55)" font-family="Share Tech Mono" font-size="6">[PRC CTRL]</text>
+
+          <!-- === FLASHPOINTS === -->
+          <!-- AYUNGIN — CRITICAL -->
+          <circle class="pulse-ring" cx="237" cy="178" r="7" fill="none" stroke="rgba(255,59,59,0.55)" stroke-width="2" style="animation-delay:0s"/>
+          <circle cx="237" cy="178" r="9" fill="rgba(255,59,59,0.22)" stroke="var(--critical)" stroke-width="2" filter="url(#glow)" style="cursor:pointer" data-tip="AYUNGIN (2ND THOMAS) SHOAL&#10;Risk Level: CRITICAL&#10;Distance: ~105nm from Palawan&#10;Incidents: 10+ force uses (2021–2024)&#10;Jun 17 2024: Armed CCG boarding&#10;RORE: Repeatedly interdicted"/>
+          <circle cx="237" cy="178" r="4" fill="var(--critical)"/>
+          <line x1="246" y1="173" x2="292" y2="158" stroke="rgba(255,59,59,0.45)" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="296" y="156" fill="var(--critical)" font-family="Barlow Condensed" font-size="12" font-weight="700">AYUNGIN</text>
+          <text x="296" y="166" fill="rgba(255,120,120,0.8)" font-family="Share Tech Mono" font-size="7.5">CRITICAL · 10+ INCIDENTS</text>
+
+          <!-- SCARBOROUGH — CRITICAL -->
+          <circle class="pulse-ring" cx="396" cy="102" r="7" fill="none" stroke="rgba(255,59,59,0.55)" stroke-width="2" style="animation-delay:0.5s"/>
+          <circle cx="396" cy="102" r="9" fill="rgba(255,59,59,0.22)" stroke="var(--critical)" stroke-width="2" filter="url(#glow)" style="cursor:pointer" data-tip="BAJO DE MASINLOC (SCARBOROUGH)&#10;Risk Level: CRITICAL&#10;Distance: ~124nm from Luzon&#10;PRC de facto control since 2012&#10;A2/AD risk if PLAN militarizes&#10;Nov 2025: 'Nature reserve' declared"/>
+          <circle cx="396" cy="102" r="4" fill="var(--critical)"/>
+          <line x1="405" y1="98" x2="442" y2="82" stroke="rgba(255,59,59,0.45)" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="446" y="80" fill="var(--critical)" font-family="Barlow Condensed" font-size="12" font-weight="700">SCARBOROUGH</text>
+          <text x="446" y="90" fill="rgba(255,120,120,0.8)" font-family="Share Tech Mono" font-size="7.5">CRITICAL · PRC CTRL 2012</text>
+
+          <!-- ESCODA — HIGH -->
+          <circle class="pulse-ring" cx="202" cy="238" r="6" fill="none" stroke="rgba(255,140,42,0.55)" stroke-width="1.5" style="animation-delay:1s"/>
+          <circle cx="202" cy="238" r="7.5" fill="rgba(255,140,42,0.18)" stroke="var(--orange)" stroke-width="1.5" filter="url(#glow)" style="cursor:pointer" data-tip="ESCODA (SABINA) SHOAL&#10;Risk Level: HIGH&#10;Distance: ~75nm from mainland&#10;CCG-5901 'The Monster' deployed&#10;BRP Teresa Magbanua 5-month siege&#10;Dec 2025: 20 fishing boats attacked"/>
+          <circle cx="202" cy="238" r="3.5" fill="var(--orange)"/>
+          <line x1="210" y1="236" x2="255" y2="250" stroke="rgba(255,140,42,0.4)" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="258" y="248" fill="var(--orange)" font-family="Barlow Condensed" font-size="11" font-weight="700">ESCODA</text>
+          <text x="258" y="258" fill="rgba(255,160,80,0.8)" font-family="Share Tech Mono" font-size="7">HIGH · CCG-5901 DEPLOYED</text>
+
+          <!-- ROZUL REEF — HIGH -->
+          <circle cx="153" cy="202" r="6.5" fill="rgba(255,140,42,0.18)" stroke="var(--orange)" stroke-width="1.5" style="cursor:pointer" data-tip="ROZUL REEF&#10;Risk Level: HIGH&#10;Status: Within PH EEZ&#10;Concern: Reclamation activity&#10;Militia staging area&#10;Coral dumping documented"/>
+          <circle cx="153" cy="202" r="3" fill="var(--orange)"/>
+          <line x1="146" y1="202" x2="108" y2="218" stroke="rgba(255,140,42,0.35)" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="14" y="216" fill="var(--orange)" font-family="Barlow Condensed" font-size="10" font-weight="700">ROZUL RF</text>
+          <text x="14" y="226" fill="rgba(255,160,80,0.7)" font-family="Share Tech Mono" font-size="6.5">HIGH · RECLAMATION</text>
+
+          <!-- PAG-ASA — HIGH -->
+          <circle cx="172" cy="283" r="6" fill="rgba(255,140,42,0.18)" stroke="var(--orange)" stroke-width="1.5" style="cursor:pointer" data-tip="PAG-ASA ISLAND AREA&#10;Risk Level: HIGH&#10;Status: PH-occupied Spratly&#10;Jun 2025: Vessel grounding&#10;Civilian vessel targeting&#10;Environmental damage documented"/>
+          <circle cx="172" cy="283" r="3" fill="var(--orange)"/>
+          <text x="183" y="286" fill="var(--orange)" font-family="Barlow Condensed" font-size="10" font-weight="600">PAG-ASA</text>
+
+          <!-- HASA-HASA — MODERATE -->
+          <circle cx="271" cy="252" r="5.5" fill="rgba(240,208,64,0.15)" stroke="var(--moderate)" stroke-width="1.5" style="cursor:pointer" data-tip="HASA-HASA (HALF MOON) SHOAL&#10;Risk Level: MODERATE&#10;Status: Within PH EEZ&#10;BFAR vessel harassment&#10;CCG transit shadowing"/>
+          <circle cx="271" cy="252" r="2.5" fill="var(--moderate)"/>
+          <text x="280" y="268" fill="var(--moderate)" font-family="Barlow Condensed" font-size="9">HASA-HASA</text>
+
+          <!-- CCG-5901 ship outline near Escoda -->
+          <path d="M178,247 L200,244 L202,250 L176,253Z" fill="rgba(255,59,59,0.35)" stroke="rgba(255,59,59,0.7)" stroke-width="1"/>
+          <text x="155" y="244" fill="rgba(255,80,80,0.65)" font-family="Share Tech Mono" font-size="7">CCG-5901</text>
+
+          <!-- Legend box -->
+          <rect x="10" y="270" width="105" height="56" fill="rgba(5,13,26,0.88)" rx="2" stroke="rgba(26,58,107,0.8)" stroke-width="1"/>
+          <circle cx="22" cy="284" r="4" fill="rgba(255,59,59,0.3)" stroke="var(--critical)" stroke-width="1.5"/>
+          <text x="31" y="287" fill="var(--text)" font-family="Share Tech Mono" font-size="7">CRITICAL</text>
+          <circle cx="22" cy="299" r="4" fill="rgba(255,140,42,0.3)" stroke="var(--orange)" stroke-width="1.5"/>
+          <text x="31" y="302" fill="var(--text)" font-family="Share Tech Mono" font-size="7">HIGH</text>
+          <circle cx="22" cy="314" r="4" fill="rgba(240,208,64,0.3)" stroke="var(--moderate)" stroke-width="1.5"/>
+          <text x="31" y="317" fill="var(--text)" font-family="Share Tech Mono" font-size="7">MODERATE</text>
+
+          <!-- N arrow -->
+          <text x="666" y="30" text-anchor="middle" fill="rgba(0,212,255,0.4)" font-family="Share Tech Mono" font-size="9">N</text>
+          <line x1="666" y1="33" x2="666" y2="52" stroke="rgba(0,212,255,0.4)" stroke-width="1.5"/>
+          <polygon points="666,33 663,42 666,38 669,42" fill="rgba(0,212,255,0.6)"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- CHART ROW -->
+    <div class="chart-row">
+
+      <!-- Bar chart -->
+      <div class="panel" style="animation-delay:0.35s">
+        <div class="panel-header"><div class="panel-title">INCIDENT FREQUENCY / YEAR</div><div class="panel-badge">2018–2025</div></div>
+        <div class="panel-body">
+          <div class="bar-chart-wrap">
+            <div class="bar-col"><div class="bar-fill-wrap"><div class="bar-fill blue" style="height:8%"></div></div><div class="bar-val" style="color:var(--accent)">2</div><div class="bar-label">2018</div></div>
+            <div class="bar-col"><div class="bar-fill-wrap"><div class="bar-fill blue" style="height:12%"></div></div><div class="bar-val" style="color:var(--accent)">3</div><div class="bar-label">2019</div></div>
+            <div class="bar-col"><div class="bar-fill-wrap"><div class="bar-fill mixed" style="height:16%"></div></div><div class="bar-val" style="color:var(--accent2)">4</div><div class="bar-label">2020</div></div>
+            <div class="bar-col"><div class="bar-fill-wrap"><div class="bar-fill mixed" style="height:22%"></div></div><div class="bar-val" style="color:var(--accent2)">6</div><div class="bar-label">2021</div></div>
+            <div class="bar-col"><div class="bar-fill-wrap"><div class="bar-fill mixed" style="height:30%"></div></div><div class="bar-val" style="color:var(--accent2)">8</div><div class="bar-label">2022</div></div>
+            <div class="bar-col"><div class="bar-fill-wrap"><div class="bar-fill high" style="height:52%"></div></div><div class="bar-val" style="color:var(--orange)">14</div><div class="bar-label">2023</div></div>
+            <div class="bar-col"><div class="bar-fill-wrap"><div class="bar-fill critical" style="height:82%"></div></div><div class="bar-val" style="color:var(--critical)">22</div><div class="bar-label">2024</div></div>
+            <div class="bar-col"><div class="bar-fill-wrap"><div class="bar-fill critical" style="height:100%"></div></div><div class="bar-val" style="color:var(--critical)">27</div><div class="bar-label">2025</div></div>
+          </div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--muted);margin-top:8px;letter-spacing:1px;">▲ 3× ESCALATION 2023–2025 · TRAJECTORY: ACCELERATING</div>
+        </div>
+      </div>
+
+      <!-- Radar chart -->
+      <div class="panel" style="animation-delay:0.4s">
+        <div class="panel-header"><div class="panel-title">MULTI-DOMAIN THREAT VECTOR</div><div class="panel-badge">CAPABILITY ANALYSIS</div></div>
+        <div class="panel-body">
+          <div style="display:flex;justify-content:center;margin-top:4px;">
+            <canvas id="radarChart" width="220" height="200"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Donut chart -->
+      <div class="panel" style="animation-delay:0.45s">
+        <div class="panel-header"><div class="panel-title">INCIDENT TYPE BREAKDOWN</div><div class="panel-badge">2021–2025</div></div>
+        <div class="panel-body">
+          <div style="display:flex;align-items:center;gap:16px;">
+            <div class="donut-wrap"><canvas id="donutChart" width="150" height="150"></canvas></div>
+            <div style="flex:1;">
+              <div class="legend-item"><div class="legend-dot" style="background:#ff3b3b"></div><div class="legend-text">Water Cannon / Ramming</div><div class="legend-pct">34%</div></div>
+              <div class="legend-item"><div class="legend-dot" style="background:#ff8c2a"></div><div class="legend-text">Blocking / Shadowing</div><div class="legend-pct">28%</div></div>
+              <div class="legend-item"><div class="legend-dot" style="background:#c9a84c"></div><div class="legend-text">Laser / Directed Energy</div><div class="legend-pct">10%</div></div>
+              <div class="legend-item"><div class="legend-dot" style="background:#00d4ff"></div><div class="legend-text">Armed Boarding / Assault</div><div class="legend-pct">8%</div></div>
+              <div class="legend-item"><div class="legend-dot" style="background:#a060ff"></div><div class="legend-text">Aerial Harassment</div><div class="legend-pct">8%</div></div>
+              <div class="legend-item"><div class="legend-dot" style="background:#40d0a0"></div><div class="legend-text">Reclamation / Encroachment</div><div class="legend-pct">12%</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- INCIDENT TABLE -->
+    <div class="panel table-row" style="animation-delay:0.5s">
+      <div class="panel-header"><div class="panel-title">INCIDENT CHRONOLOGY LOG</div><div class="panel-badge">SELECT EVENTS 2023–2025 · CHRONOLOGICAL</div></div>
+      <div class="panel-body" style="padding-top:0;">
+        <div class="table-scroll">
+          <table class="incident-table">
+            <thead><tr><th>DATE</th><th>LOCATION</th><th>INCIDENT</th><th>THREAT ACTOR</th><th>PH RESPONSE</th><th>SEV.</th></tr></thead>
+            <tbody>
+              <tr><td>Feb 2023</td><td>Escoda/Sabina Shoal</td><td>Military-grade laser attack on BRP Malapascua; crew temporarily blinded</td><td>CCG-5205</td><td>DFA diplomatic protest filed</td><td><span class="sev-badge high">HIGH</span></td></tr>
+              <tr><td>Sep–Oct 2023</td><td>Ayungin Shoal</td><td>Water cannons vs RORE missions; vessel blocking and collisions</td><td>CCG + PAFMM</td><td>PCG patrols increased</td><td><span class="sev-badge high">HIGH</span></td></tr>
+              <tr><td>Dec 2023</td><td>Bajo de Masinloc</td><td>Water cannons deployed against supply boats for Filipino fishermen</td><td>CCG</td><td>DFA protest filed</td><td><span class="sev-badge high">HIGH</span></td></tr>
+              <tr><td>Feb–Jun 2024</td><td>Ayungin Shoal</td><td>Repeated CCG/PAFMM harassment of RORE missions; ramming, water cannons</td><td>CCG + PAFMM</td><td>Bilateral consultation activated</td><td><span class="sev-badge critical">CRITICAL</span></td></tr>
+              <tr><td>Jun 17, 2024</td><td>Ayungin Shoal</td><td>Armed CCG personnel boarded RHIB; seized firearms; slashed boats; assaulted marines (1 marine lost thumb)</td><td>Armed CCG</td><td>MDT consultations; strongest DFA protest on record</td><td><span class="sev-badge critical">CRITICAL</span></td></tr>
+              <tr><td>Jul 2024</td><td>Escoda (Sabina) Shoal</td><td>CCG-5901 "The Monster" (12,000-ton, 165m) deployed vs BRP Teresa Magbanua</td><td>CCG-5901</td><td>DFA protest; PCG held position 5 months</td><td><span class="sev-badge high">HIGH</span></td></tr>
+              <tr><td>Aug 25, 2024</td><td>Escoda Shoal</td><td>8 PRC vessels rammed and water-cannoned BRP Datu Sanday on humanitarian mission</td><td>CCG + PAFMM</td><td>US State Dept condemnation; DFA protest</td><td><span class="sev-badge high">HIGH</span></td></tr>
+              <tr><td>Aug 31, 2024</td><td>Escoda Shoal</td><td>BRP Teresa Magbanua rammed 3 times by CCG-5205</td><td>CCG-5205</td><td>PCG maintained presence</td><td><span class="sev-badge high">HIGH</span></td></tr>
+              <tr><td>Dec 4, 2024</td><td>Scarborough + Escoda</td><td>Water cannons on BFAR vessel; vessel sideswiped; coordinated dual-front operation</td><td>CCG + PLAN</td><td>Multi-agency response; allied statements</td><td><span class="sev-badge high">HIGH</span></td></tr>
+              <tr><td>Feb 2025</td><td>Bajo de Masinloc</td><td>PLAN helicopter executed dangerous close pass on PH maritime patrol aircraft</td><td>PLAN Aviation</td><td>"Most dangerous incident yet" — PCG; patrols intensified</td><td><span class="sev-badge critical">CRITICAL</span></td></tr>
+              <tr><td>May 2025</td><td>Multiple WPS Features</td><td>41 Chinese warships and CCG vessels simultaneously tracked — largest known concentration</td><td>PLAN + CCG</td><td>MMCA joint patrol activated; allies alerted</td><td><span class="sev-badge critical">CRITICAL</span></td></tr>
+              <tr><td>Aug 11, 2025</td><td>Bajo de Masinloc</td><td>PLAN destroyer + CCG cutter collided during reckless interception of PH patrol vessel</td><td>PLAN + CCG</td><td>Note verbale filed; legal analysis released</td><td><span class="sev-badge critical">CRITICAL</span></td></tr>
+              <tr><td>Nov 2025</td><td>Scarborough Shoal</td><td>China unilaterally declared part of shoal a "nature reserve"; large vessel concentration maintained</td><td>PRC Government</td><td>Philippines formally rejected; allied condemnation</td><td><span class="sev-badge high">HIGH</span></td></tr>
+              <tr><td>Dec 12, 2025</td><td>Escoda Shoal</td><td>~20 Filipino fishing boats water-cannoned; anchor lines cut in strong currents; 3 injured; 2 vessels damaged</td><td>CCG + PAFMM</td><td>Marcos ordered additional PCG deployments; DFA protest</td><td><span class="sev-badge high">HIGH</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECOMMENDATIONS -->
+    <div class="rec-grid">
+      <div class="rec-card" style="animation-delay:0.55s"><div class="rec-num">01</div><div class="rec-cat">TACTICAL · IMMEDIATE</div><div class="rec-title">Intermediate Force Capabilities</div><div class="rec-body">Deploy LRADs, active denial systems, vessel tethering tools to close the gray-zone response gap between diplomatic protest and lethal force. Proportional IFC closes the current action vacuum.</div></div>
+      <div class="rec-card" style="animation-delay:0.6s"><div class="rec-num">02</div><div class="rec-cat">TACTICAL · NEAR-TERM</div><div class="rec-title">Maritime Domain Awareness Architecture</div><div class="rec-body">Integrate persistent UAV surveillance, coastal radar, commercial SAR satellites (Planet Labs, Capella), and PCG/AFP/BFAR sensor feeds into a unified Recognized Maritime Picture.</div></div>
+      <div class="rec-card" style="animation-delay:0.65s"><div class="rec-num">03</div><div class="rec-cat">STRATEGIC · PRIORITY 1</div><div class="rec-title">BRP Sierra Madre Replacement</div><div class="rec-body">Treat replacement of the deteriorating WWII-era vessel as a sovereign capital priority. Options: derelict tow, modular platform, or permanent outpost — requiring allied deterrence cover during emplacement.</div></div>
+      <div class="rec-card" style="animation-delay:0.7s"><div class="rec-num">04</div><div class="rec-cat">STRATEGIC · LONG-TERM</div><div class="rec-title">Asymmetric Allied Deterrence</div><div class="rec-body">Regularize multilateral patrol framework with US, Japan, Australia. Pre-position ISR at northern Luzon EDCA bases. Maintain Typhon missile system to impose A2/AD costs on PRC Taiwan contingency planning.</div></div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer-row">
+      <div class="footer-text">ANALYTICAL BRIEF · JOEL ALCAREZ, CTO — SYNERFLIGHT AEROSPACE SYSTEMS & QUANBY SOLUTIONS INC. · FACULTY DLS-CSB</div>
+      <div class="footer-text">SOURCES: AMTI/CSIS · RAND · CRS · SMALL WARS JOURNAL · DFA-PH · PCG · AFP · MARCH 2026</div>
+    </div>
+
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+  // CLOCK
+  function tick() {
+    const n = new Date();
+    document.getElementById('clock').textContent =
+      String(n.getUTCHours()).padStart(2,'0')+':'+
+      String(n.getUTCMinutes()).padStart(2,'0')+':'+
+      String(n.getUTCSeconds()).padStart(2,'0')+' UTC';
+  }
+  setInterval(tick,1000); tick();
+
+  // TOOLTIP
+  const tt = document.getElementById('tooltip');
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('mousemove', e => {
+      tt.style.display='block';
+      tt.style.left=(e.clientX+14)+'px';
+      tt.style.top=(e.clientY-10)+'px';
+      tt.innerHTML=el.getAttribute('data-tip').replace(/\n/g,'<br>');
+    });
+    el.addEventListener('mouseleave',()=>tt.style.display='none');
+  });
+
+  // RADAR CHART
+  const rc = document.getElementById('radarChart');
+  const rx = rc.getContext('2d');
+  const cx=110,cy=100,R=72;
+  const labels=['CCG Naval','PAFMM Militia','Aerial Domain','Lawfare Ops','Info Ops','PLAN Integ.'];
+  const vals=[0.92,0.85,0.62,0.78,0.74,0.68];
+  const N=labels.length, as=-Math.PI/2, step=(Math.PI*2)/N;
+  // rings
+  for(let r=1;r<=5;r++){
+    rx.beginPath();
+    for(let i=0;i<N;i++){const a=as+i*step,rr=R*r/5;i===0?rx.moveTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)):rx.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a));}
+    rx.closePath(); rx.strokeStyle='rgba(26,58,107,0.5)'; rx.lineWidth=1; rx.stroke();
+  }
+  // spokes
+  for(let i=0;i<N;i++){const a=as+i*step;rx.beginPath();rx.moveTo(cx,cy);rx.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a));rx.strokeStyle='rgba(26,58,107,0.6)';rx.lineWidth=1;rx.stroke();}
+  // data
+  rx.beginPath();
+  for(let i=0;i<N;i++){const a=as+i*step,rv=R*vals[i];i===0?rx.moveTo(cx+rv*Math.cos(a),cy+rv*Math.sin(a)):rx.lineTo(cx+rv*Math.cos(a),cy+rv*Math.sin(a));}
+  rx.closePath();rx.fillStyle='rgba(255,59,59,0.18)';rx.fill();rx.strokeStyle='rgba(255,59,59,0.85)';rx.lineWidth=2;rx.stroke();
+  // dots
+  for(let i=0;i<N;i++){const a=as+i*step,rv=R*vals[i];rx.beginPath();rx.arc(cx+rv*Math.cos(a),cy+rv*Math.sin(a),4,0,Math.PI*2);rx.fillStyle='#ff3b3b';rx.fill();}
+  // labels
+  rx.font='bold 8px Share Tech Mono';rx.fillStyle='rgba(200,216,240,0.85)';rx.textAlign='center';
+  for(let i=0;i<N;i++){const a=as+i*step,lx=cx+(R+16)*Math.cos(a),ly=cy+(R+16)*Math.sin(a);rx.fillText(labels[i],lx,ly+4);}
+
+  // DONUT CHART
+  const dc=document.getElementById('donutChart');
+  const dx=dc.getContext('2d');
+  const dcx=75,dcy=75,or=65,ir=40;
+  const data=[34,28,10,8,8,12],cols=['#ff3b3b','#ff8c2a','#c9a84c','#00d4ff','#a060ff','#40d0a0'];
+  const tot=data.reduce((a,b)=>a+b,0);
+  let sa=-Math.PI/2;
+  data.forEach((v,i)=>{const ang=(v/tot)*Math.PI*2;dx.beginPath();dx.moveTo(dcx,dcy);dx.arc(dcx,dcy,or,sa,sa+ang);dx.closePath();dx.fillStyle=cols[i];dx.fill();sa+=ang;});
+  dx.beginPath();dx.arc(dcx,dcy,ir,0,Math.PI*2);dx.fillStyle='#080f1f';dx.fill();
+  dx.font='bold 20px Barlow Condensed';dx.fillStyle='#ffffff';dx.textAlign='center';dx.textBaseline='middle';
+  dx.fillText('6',dcx,dcy-6);
+  dx.font='7px Share Tech Mono';dx.fillStyle='rgba(200,216,240,0.55)';dx.fillText('TYPES',dcx,dcy+10);
+</script>
+</body>
+</html>

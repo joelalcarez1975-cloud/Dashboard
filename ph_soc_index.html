@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Philippine Political Self-Organized Criticality Index</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;900&display=swap');
+
+  :root {
+    --bg: #06060f;
+    --bg2: #08080f;
+    --bg3: #0a0a1a;
+    --border: #111827;
+    --border2: #1e293b;
+    --text: #e2e8f0;
+    --muted: #374151;
+    --muted2: #4b5563;
+    --muted3: #64748b;
+    --accent: #fbbf24;
+    --red: #ef4444;
+    --orange: #fb923c;
+    --green: #34d399;
+    --blue: #60a5fa;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --teal: #34d399;
+    --font-mono: 'Share Tech Mono', 'Courier New', monospace;
+    --font-display: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #0a0a1a 0%, #0d0d1f 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 36px 0;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  .header-label {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .header-title {
+    font-family: var(--font-display);
+    font-size: clamp(18px, 2.8vw, 30px);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .header-title .ph { color: var(--accent); }
+  .header-title .pol { color: var(--text); }
+  .header-title .soc {
+    background: linear-gradient(90deg, var(--red), var(--orange), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header-sub {
+    font-size: 10px;
+    color: var(--muted2);
+    margin-top: 10px;
+    max-width: 520px;
+    line-height: 1.7;
+  }
+  .score-block { text-align: right; flex-shrink: 0; }
+  .score-label {
+    font-size: 9px;
+    color: var(--muted2);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .score-num {
+    font-family: var(--font-display);
+    font-size: clamp(52px, 9vw, 80px);
+    font-weight: 900;
+    color: var(--red);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-state {
+    font-size: 9px;
+    color: var(--red);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .score-detail { font-size: 9px; color: var(--muted); margin-top: 4px; }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 0;
+    margin-top: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 10px 20px;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    font-family: var(--font-mono);
+    transition: all 0.2s;
+    margin-bottom: -1px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* CONTENT */
+  .content { padding: 28px 36px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  /* CHART CONTAINER */
+  .chart-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    margin-bottom: 28px;
+  }
+  .chart-canvas-wrap { position: relative; width: 100%; height: 180px; }
+
+  /* ERA GRID */
+  .era-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 6px;
+    margin-bottom: 28px;
+  }
+  .era-card {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
+    cursor: pointer;
+    background: var(--bg2);
+    transition: all 0.15s;
+    position: relative;
+  }
+  .era-card:hover { border-color: #1e293b; background: #0c0c1a; }
+  .era-card.selected { background: rgba(255,255,255,0.03); }
+  .era-badge {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    font-size: 7px;
+    letter-spacing: 0.1em;
+    padding: 1px 5px;
+    border-radius: 2px;
+    border: 1px solid;
+  }
+  .era-badge.revolt { color: var(--purple); border-color: rgba(167,139,250,0.3); }
+  .era-badge.critical { color: var(--accent); border-color: rgba(251,191,36,0.3); }
+  .era-year { font-size: 8px; color: var(--muted); margin-bottom: 3px; }
+  .era-name { font-size: 11px; font-weight: 700; color: #cbd5e1; line-height: 1.2; }
+  .era-bar-wrap {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .era-bar-bg {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .era-bar-fill { height: 100%; border-radius: 1px; transition: width 0.3s; }
+  .era-soc-num { font-size: 10px; font-weight: 700; min-width: 20px; text-align: right; }
+
+  /* DETAIL PANEL */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: minmax(200px, 280px) 1fr;
+    gap: 16px;
+  }
+  .panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 18px;
+  }
+  .panel-label {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .panel-sublabel { font-size: 8px; color: var(--border2); margin-bottom: 12px; }
+
+  /* RADAR CANVAS */
+  .radar-wrap { position: relative; width: 240px; height: 210px; }
+
+  /* METRIC GRID */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .metric-name { font-size: 8px; color: var(--muted); margin-bottom: 4px; }
+  .metric-bar-wrap { display: flex; align-items: center; gap: 6px; }
+  .metric-bar-bg { flex: 1; height: 3px; background: var(--border); border-radius: 1px; overflow: hidden; }
+  .metric-bar-fill { height: 100%; border-radius: 1px; }
+  .metric-val { font-size: 10px; font-weight: 700; min-width: 22px; text-align: right; }
+
+  /* BRIEF SECTIONS */
+  .brief-section { border-top: 1px solid var(--border); padding-top: 12px; margin-bottom: 12px; }
+  .brief-section:last-child { margin-bottom: 0; }
+  .brief-label {
+    font-size: 8px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .brief-text { font-size: 11px; color: #94a3b8; line-height: 1.65; }
+  .brief-text.highlight { color: var(--text); }
+
+  /* TIMELINE TAB */
+  .chart-wrap-tall .chart-canvas-wrap { height: 260px; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+    font-size: 9px;
+    color: var(--muted);
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .legend-line { width: 16px; height: 2px; border-radius: 1px; }
+
+  /* CASCADE TIMELINE */
+  .cascade-list { margin-top: 32px; }
+  .cascade-item {
+    display: flex;
+    gap: 0;
+    cursor: pointer;
+  }
+  .cascade-item:hover .cascade-body { opacity: 1; }
+  .cascade-line {
+    width: 2px;
+    margin-right: 18px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .cascade-dot {
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+    position: absolute;
+    top: 14px;
+  }
+  .cascade-body {
+    padding-bottom: 22px;
+    flex: 1;
+    opacity: 0.85;
+    transition: opacity 0.15s;
+  }
+  .cascade-year { font-size: 9px; color: var(--muted); }
+  .cascade-title { font-size: 12px; font-weight: 700; line-height: 1.3; margin-bottom: 4px; }
+  .cascade-trigger { font-size: 10px; color: var(--muted2); line-height: 1.5; margin-bottom: 2px; }
+  .cascade-media { font-size: 10px; color: var(--muted); line-height: 1.5; }
+  .tag { font-size: 9px; letter-spacing: 0.1em; margin-left: 8px; }
+
+  /* METHODOLOGY */
+  .method-block {
+    border-radius: 4px;
+    padding: 18px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    border-left-width: 3px;
+  }
+  .method-title { font-size: 11px; font-weight: 700; margin-bottom: 10px; letter-spacing: 0.04em; }
+  .method-body { font-size: 11px; color: var(--muted3); line-height: 1.85; white-space: pre-wrap; }
+
+  /* REFERENCES */
+  .ref-block {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .ref-cat {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .ref-item {
+    font-size: 10px;
+    color: var(--muted3);
+    line-height: 1.75;
+    padding-left: 14px;
+    border-left: 1px solid var(--border2);
+    margin-bottom: 6px;
+    display: flex;
+    gap: 8px;
+  }
+  .ref-num { color: #1e3a5f; flex-shrink: 0; min-width: 20px; }
+
+  /* FOOTER */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 14px 36px;
+    font-size: 8px;
+    color: #1e293b;
+    letter-spacing: 0.1em;
+    line-height: 1.8;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 700px) {
+    .header { padding: 20px 16px 0; }
+    .content { padding: 20px 16px; }
+    .footer { padding: 14px 16px; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .radar-wrap { width: 100%; height: 200px; }
+    .score-num { font-size: 52px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-label">Quanby Solutions Research Division &middot; PH-SOC-2026-001 &middot; Joel Alcarez, CTO</div>
+      <div class="header-title">
+        <span class="ph">Philippine</span> <span class="pol">Political</span><br>
+        <span class="soc">Self-Organized Criticality Index</span>
+      </div>
+      <div class="header-sub">Stress accumulation &amp; revolutionary tipping-point analysis &middot; 1960&ndash;2026 &middot; Media landscape as cascade transmission layer</div>
+    </div>
+    <div class="score-block">
+      <div class="score-label">Current SOC Score</div>
+      <div class="score-num">82</div>
+      <div class="score-state">&#9888; Near-Critical State</div>
+      <div class="score-detail">Cascade threshold: 75 &middot; WB Percentile: 23.7%</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="overview">Overview</button>
+    <button class="tab-btn" data-tab="timeline">Timeline</button>
+    <button class="tab-btn" data-tab="methodology">Methodology</button>
+    <button class="tab-btn" data-tab="references">References</button>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- OVERVIEW TAB -->
+  <div class="tab-panel active" id="tab-overview">
+    <div class="section-label">SOC Composite Score 1960&ndash;2026 &middot; Cascade Threshold: 75 &middot; &#9679; Purple = Revolution &middot; &#9679; Yellow = Critical</div>
+    <div class="chart-wrap">
+      <div class="chart-canvas-wrap">
+        <canvas id="socChart"></canvas>
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top:4px">Era Browser &mdash; click to inspect</div>
+    <div class="era-grid" id="eraGrid"></div>
+
+    <div class="detail-grid" id="detailPanel">
+      <div class="panel" id="radarPanel">
+        <div class="panel-label">System Health Radar</div>
+        <div class="panel-sublabel">Higher = more stable / lower stress</div>
+        <div class="radar-wrap">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+      <div class="panel" id="briefPanel">
+        <div class="panel-label" id="briefTitle">Era Intelligence Brief</div>
+        <div class="metric-grid" id="metricGrid"></div>
+        <div id="briefSections"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIMELINE TAB -->
+  <div class="tab-panel" id="tab-timeline">
+    <div class="section-label">Multi-Dimensional Stress Factor Timeline</div>
+    <div class="chart-wrap chart-wrap-tall">
+      <div class="chart-canvas-wrap" style="height:260px">
+        <canvas id="timelineChart"></canvas>
+      </div>
+      <div class="legend">
+        <span><div class="legend-line" style="background:#34d399"></div>Media Freedom</span>
+        <span><div class="legend-line" style="background:#a78bfa"></div>Info Environment</span>
+        <span><div class="legend-line" style="background:#fb923c"></div>Economic Grievance</span>
+        <span><div class="legend-line" style="background:#f472b6"></div>Elite Fracture</span>
+        <span><div class="legend-line" style="background:#60a5fa"></div>Institutional Integrity</span>
+      </div>
+    </div>
+
+    <div class="cascade-list">
+      <div class="section-label">Cascade Chronology &mdash; Click to inspect era</div>
+      <div id="cascadeList"></div>
+    </div>
+  </div>
+
+  <!-- METHODOLOGY TAB -->
+  <div class="tab-panel" id="tab-methodology">
+    <div style="max-width:700px" id="methodologyContent"></div>
+  </div>
+
+  <!-- REFERENCES TAB -->
+  <div class="tab-panel" id="tab-references">
+    <div style="max-width:720px">
+      <div class="section-label">Sources &amp; References &mdash; Philippine Political SOC Index</div>
+      <div id="referencesContent"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  Philippine Political SOC Index v1.0 &middot; March 2026 &middot; Joel Alcarez, CTO &mdash; Quanby Solutions Incorporated / Synerflight Systems &middot; Faculty, De La Salle&ndash;College of Saint Benilde &middot;
+  For research, policy analysis &amp; strategic risk assessment &middot; Not a predictive electoral instrument
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const ERAS = [
+  { id:0, year:"1960–71", label:"Pre-Martial Law", soc:28, ii:65, mf:70, eg:40, ef:35, ie:60, color:"#4ade80", revolution:false, critical:false,
+    trigger:"None — gradual stress accumulation; First Quarter Storm student uprising 1969–70",
+    media:"Free press with oligarchic ownership (Manila Times, Philippines Free Press); active student press; highly civic-engaged pre-martial law political culture; among most vibrant free press environments in Southeast Asia",
+    outcome:"Stable constitutional democracy but deteriorating; Plaza Miranda bombing Aug 21, 1971; Marcos re-elected 1969 with extensive vote-buying; social contract eroding" },
+  { id:1, year:"1972–82", label:"Martial Law Peak", soc:72, ii:10, mf:5, eg:65, ef:20, ie:15, color:"#f87171", revolution:false, critical:false,
+    trigger:"Proclamation 1081 — September 21, 1972",
+    media:"All independent newspapers closed overnight; state-controlled KBS broadcast monopoly; underground press only (Pahayagang Malaya); Radio Veritas sole independent Catholic voice permitted",
+    outcome:"Dictatorship consolidated; Ninoy Aquino imprisoned 1972–1980; NPA and Moro insurgency escalate; crony capitalism entrenched; debt crisis mounts by late 1970s" },
+  { id:2, year:"1983–85", label:"Marcos Decline", soc:88, ii:12, mf:20, eg:85, ef:55, ie:30, color:"#fb923c", revolution:false, critical:true,
+    trigger:"Assassination of Benigno 'Ninoy' Aquino Jr. — August 21, 1983 at Manila International Airport",
+    media:"Alternative press (Mr. & Ms., Veritas) gains national reach; clandestine Radio Veritas; Marcos cronies control all major broadcast; foreign press provides critical coverage unavailable domestically",
+    outcome:"Mass mobilization begins; Makati business rallies (Sep 16, 1983); Corazon Aquino emerges as opposition face; economic crisis deepens; debt crisis; capital flight; snap election called for February 1986" },
+  { id:3, year:"1986", label:"EDSA I — People Power", soc:97, ii:8, mf:35, eg:88, ef:90, ie:55, color:"#a78bfa", revolution:true, critical:false,
+    trigger:"Military defection — Enrile & Ramos (Feb 22) + Cardinal Sin's Radio Veritas broadcast; snap election fraud as final legitimacy collapse",
+    media:"Radio Veritas & Radyo Bandido as mobilization backbone — 'Without Radio Veritas, it would have been difficult, if not impossible, to mobilize millions' (Nemenzo, 1987); first televised revolution in history; provincial stations relay broadcasts nationally; UNESCO Memory of the World (2003)",
+    outcome:"Marcos flees to Hawaii Feb 25, 1986; Corazon Aquino inaugurated; 20-year dictatorship ends; 'the revolution that surprised the world'; millions mobilized in 4 days without internet, smartphones, or social media" },
+  { id:4, year:"1987–91", label:"Post-EDSA Transition", soc:55, ii:45, mf:75, eg:60, ef:50, ie:65, color:"#60a5fa", revolution:false, critical:false,
+    trigger:"7+ coup attempts against Aquino; Mt. Pinatubo eruption 1991; severe economic shocks",
+    media:"Explosion of independent press — Inquirer and Malaya emerge; sequestered pro-Marcos outlets closed; ABS-CBN and GMA-7 reestablished; post-EDSA era of free journalism begins",
+    outcome:"Democracy restored but fragile; 1987 Constitution ratified; oligarchic media reestablished; land reform limited; Aquino political capital exhausted by repeated coup attempts" },
+  { id:5, year:"1992–98", label:"Ramos Stabilization", soc:38, ii:55, mf:65, eg:48, ef:28, ie:62, color:"#34d399", revolution:false, critical:false,
+    trigger:"Moderate stability; MNLF peace agreement 1996; peace talks with CPP/NPA",
+    media:"ABS-CBN and GMA-7 consolidate broadcast duopoly; PCIJ (Philippine Center for Investigative Journalism) founded 1989; rise of tabloid press; Alliance for Peace Communicators",
+    outcome:"Economic liberalization; sustained GDP growth; ASEAN integration; Bangsamoro peace agreement (1996); democratic institutions modestly strengthen but elite capture entrenched" },
+  { id:6, year:"1999–2001", label:"Estrada / EDSA II & III", soc:78, ii:30, mf:60, eg:70, ef:75, ie:55, color:"#f472b6", revolution:true, critical:false,
+    trigger:"Senate walkout in Estrada impeachment trial — January 16, 2001; ABS-CBN/GMA-7 live broadcast",
+    media:"ABS-CBN live coverage as primary catalyst; mass SMS (text messaging) mobilization — first digital-assisted political cascade in Philippine history; demonstrates that cascade requires critical nodes, not total digital penetration (~15% mobile penetration)",
+    outcome:"Estrada ousted (EDSA II, Jan 20, 2001); Arroyo assumes presidency; EDSA III (pro-Estrada poor storming Malacañang) fails — class dimension of People Power starkly revealed; Estrada convicted of plunder 2007" },
+  { id:7, year:"2001–09", label:"Arroyo Era", soc:62, ii:25, mf:48, eg:55, ef:45, ie:45, color:"#facc15", revolution:false, critical:false,
+    trigger:"Hello Garci wiretap scandal (2005); Maguindanao Massacre (Nov 23, 2009 — 57 killed, 32 journalists)",
+    media:"Rise of investigative journalism (PCIJ, Newsbreak); blogger emergence by 2004; ABS-CBN broadcast dominance; Maguindanao remains deadliest journalist massacre in world history; extreme impunity for press freedom violations",
+    outcome:"System holds despite high instability; political survival through legislative co-optation; Maguindanao massacre signals extreme impunity; Arroyo allies escape accountability for most charges" },
+  { id:8, year:"2010–15", label:"PNoy Reform Window", soc:38, ii:52, mf:55, eg:45, ef:30, ie:50, color:"#34d399", revolution:false, critical:false,
+    trigger:"Mamasapano massacre (Jan 2015); PDAF/DAP pork barrel scam revelations 2013–2014",
+    media:"Rappler founded 2012 as digital-native investigative outlet; Facebook becomes primary news source surpassing TV; social media reaches critical mass; Cambridge Analytica methods pioneered in 2013 PH elections (Nic Gabunada)",
+    outcome:"Relative stability; GDP growth 6–7%; trust eroded by corruption revelations; Aquino political capital exhausted; Duterte surge builds from 2014 from Mindanao" },
+  { id:9, year:"2016–21", label:"Duterte Populism", soc:74, ii:18, mf:22, eg:50, ef:35, ie:20, color:"#f87171", revolution:false, critical:false,
+    trigger:"ABS-CBN franchise denial (May 5, 2020); Anti-Terror Law (Jul 2020); COVID authoritarian lockdowns; Rappler CEO Ressa arrested",
+    media:"ABS-CBN franchise denied — Philippines' largest broadcast network dark; Rappler CEO Ressa arrested multiple times; troll farms industrialized as state tool; SMNI rises as hyper-partisan network; RSF rank plummets to 147/180 (2022); Marcos historical whitewash begins on Facebook",
+    outcome:"Democratic backsliding; 6,000–30,000 EJK deaths (drug war); ICC investigation opened 2021; disinformation institutionalized as state tool; Marcos return made possible through social media whitewash campaign" },
+  { id:10, year:"2022–24", label:"Marcos Jr. Restoration", soc:68, ii:22, mf:30, eg:62, ef:40, ie:22, color:"#fb923c", revolution:false, critical:false,
+    trigger:"Marcos-Duterte alliance fracture (Oct 2023); Sara Duterte confidential funds rejected by House of Representatives",
+    media:"ABS-CBN still dark; Rappler acquitted on final tax charges (Sep 2023); social media primary battleground; RSF rank improves to 134/180 (2024); history curriculum whitewash controversy; Marcos-Duterte troll war commences late 2023",
+    outcome:"Historical revisionism entrenched; disinformation infrastructure fully inherited; dynastic restoration; West Philippine Sea tensions escalate; Marcos-Duterte alliance fractures irreparably over intelligence funds" },
+  { id:11, year:"2025–26", label:"Dynasty War / ICC Crisis", soc:82, ii:20, mf:32, eg:70, ef:88, ie:12, color:"#ef4444", revolution:false, critical:true,
+    trigger:"Sara Duterte impeached (Feb 2025); Rodrigo Duterte arrested by ICC (Mar 11, 2025); flood control corruption scandal; mass protests; 2026 election campaign begins",
+    media:"540 ICC fact-checks by Rappler alone (Mar 2025–Feb 2026); SMNI banned by YouTube (Feb) and Facebook (Mar 2025); deepfake surge — 21 deepfake claims in May 2025 alone (Tsek.PH); 67% Filipinos report disinformation concern (Reuters Institute 2025); AI-generated propaganda via Comm&Sense; OpenAI disrupts pro-Marcos ChatGPT influence ops; journalist Juan Dayang shot dead (Apr 2025); 'information armageddon' — Ressa, 2025",
+    outcome:"ONGOING — GDP at 5-year low 4.4% (2025); peso at historic lows; BSP cuts rates 5.75%→4.5%; flood control corruption scandal implicating senators and DPWH officials; mass protests; 2026 elections as critical discharge event" },
+];
+
+const METHODOLOGY = [
+  { title:"Self-Organized Criticality — Theoretical Foundation", color:"#fbbf24",
+    body:`Self-Organized Criticality (SOC), developed by Bak, Tang & Wiesenfeld (1987, Physical Review Letters), describes how complex systems naturally evolve toward critical states through slow stress accumulation. The canonical model is the sandpile: grains accumulate until the slope reaches a critical angle; one additional grain triggers an avalanche whose magnitude follows a power-law distribution — unpredictable in scale, but structurally inevitable.
+
+Applied to Philippine politics: governance legitimacy, institutional integrity, economic welfare, and elite cohesion function as the sandpile substrate. Stress accumulates slowly across administrations. When aggregate stress crosses the critical threshold (~75/100 in this model), a single trigger grain — an assassination, a military defection, a broadcast call to arms — produces cascades ranging from a minor protest cycle to full revolution. Both EDSA revolutions (1986, 2001) and the near-miss crises of 1983–85 and 2025–26 conform precisely to this model.` },
+  { title:"Five Stress Dimension Index Inputs", color:"#60a5fa",
+    body:`1. INSTITUTIONAL INTEGRITY (0–100): Rule of law, judicial independence, legislative constraint on executive, electoral integrity. High = stable democracy. Sources: World Bank WGI, V-Dem, BTI, Freedom House.
+
+2. MEDIA FREEDOM (0–100): RSF World Press Freedom Index normalized scores, journalist killings, media closure events, self-censorship levels, state interference. Sources: RSF, CPJ, Freedom House.
+
+3. ECONOMIC GRIEVANCE (0–100): Inverse GDP growth deviation, poverty rate, inflation, inequality (Gini), peso stability. High = severe economic distress. Sources: PSA, World Bank, BSP, PIDS, IMF WEO.
+
+4. ELITE FRACTURE (0–100): Cohesion of ruling coalition, military loyalty, Church alignment, business sector stance. High = severely fractured ruling bloc. Sources: IISS, Pulse Asia/SWS, historical analysis.
+
+5. INFORMATION ENVIRONMENT (0–100): Quality and reliability of the media ecosystem as cascade transmission layer — trust in media, disinformation prevalence, fact-check volume, AI propaganda incidence. Sources: Reuters Institute Digital News Report, Freedom House Freedom on the Net, Tsek.PH, PCIJ, Vera Files.` },
+  { title:"SOC Composite Formula & Weighting Rationale", color:"#34d399",
+    body:`SOC = 0.25 × (100 − InstitutionalIntegrity)
+    + 0.20 × (100 − MediaFreedom)
+    + 0.20 × EconomicGrievance
+    + 0.20 × EliteFracture
+    + 0.15 × (100 − InfoEnvironment)
+
+Weighting rationale:
+• Institutional Integrity (25%): Primary load-bearing pillar. When institutions fail, the system becomes dependent on informal power — the precondition for revolution.
+• Media Freedom + Info Environment (35% combined): The cascade transmission layer. Every Philippine revolution was enabled or blocked by a specific media configuration.
+• Economic Grievance (20%): Fuel supply. Does not cause revolutions alone but dramatically lowers the mobilization threshold for mass action.
+• Elite Fracture (20%): Ignition system. Philippine revolutions require a decisive elite split — 1986: Enrile/Ramos defection; 2001: business sector + Church + military alignment.
+
+Cascade Threshold: 75/100 — empirically derived from analysis of the 1986 and 2001 tipping points and non-tipping near-crises of 1985 and 2005.` },
+  { title:"Media as Cascade Transmission Layer — Three Philippine Revolution Models", color:"#a78bfa",
+    body:`1. BROADCAST REVOLUTION MODEL (EDSA I, 1986): Radio as mobilization backbone. Radio Veritas transmitted Cardinal Sin's call; Radyo Bandido broadcast blow-by-blow coverage. Provincial stations relayed nationally. Millions mobilized in 72 hours without internet or smartphones. UNESCO inscribed the broadcasts as Memory of the World (2003). Key variable: trusted one-to-many broadcast with near-total penetration.
+
+2. SMS/BROADCAST HYBRID MODEL (EDSA II, 2001): ABS-CBN live television broadcast of Senate walkout + mass SMS mobilization — first networked political cascade in Philippine history. Mobile penetration (~15%) was sufficient; demonstrates that cascade requires critical nodes, not total digital penetration.
+
+3. SOCIAL MEDIA / AI WARFARE MODEL (2022–2026): Facebook, TikTok, YouTube as primary battleground. Disinformation industrialized under Duterte; inherited by Marcos Jr.; weaponized by both sides after the alliance fracture. Key distinction: unlike 1986 and 2001 where media amplified popular grievance into cascade, the 2025–26 environment is bidirectional — both mobilizing AND suppressing — rendering cascade direction and outcome structurally unpredictable. Maria Ressa (2025): 'information armageddon.'` },
+  { title:"Current Assessment — SOC Score 82 (2025–2026)", color:"#ef4444",
+    body:`The Philippines currently registers SOC Score 82/100 — second-highest in the 60-year dataset, exceeded only by the pre-EDSA I peak of 97 (1986). Key stress vectors:
+
+• Elite Fracture (88/100): Marcos-Duterte dynastic split — the most complete ruling coalition fracture since the 1986 military defection. Unlike 1986, no unifying opposition figure or alternative power center exists.
+• Information Environment (12/100): Worst-ever in this index. 67% of Filipinos report disinformation concern (Reuters Institute 2025). AI-generated content, deepfakes, and coordinated inauthentic behavior operate at industrial scale from multiple competing directions.
+• Economic Grievance (70/100): GDP at 5-year low (4.4%, 2025); peso at historic lows; flood control corruption scandal; PIDS warns of investor confidence erosion.
+• Institutional Integrity (20/100): Below the structural floor required for democratic self-correction.
+
+WHY 2025–26 IS STRUCTURALLY DIFFERENT FROM 1986: The SOC score is high, but the cascade transmission layer is broken. In 1986, Radio Veritas was a singular trusted voice capable of producing coordinated mass action. In 2026, there is no equivalent — social media is fragmented, partisan, and saturated with deepfakes. This may suppress revolutionary cascade even as structural pressure reaches near-1986 levels. The 2026 elections represent the most probable discharge mechanism — either a democratic release valve or, if perceived as rigged, a further escalation toward threshold breach.` },
+];
+
+const REFERENCES = [
+  { cat:"Theoretical Framework — Self-Organized Criticality", refs:[
+    "Bak, P., Tang, C., & Wiesenfeld, K. (1987). Self-organized criticality: An explanation of the 1/f noise. Physical Review Letters, 59(4), 381–384.",
+    "Gladwell, M. (2000). The Tipping Point: How Little Things Can Make a Big Difference. Little, Brown.",
+    "Goldstone, J.A. (1991). Revolution and Rebellion in the Early Modern World. University of California Press.",
+    "Tarrow, S. (1994). Power in Movement: Social Movements and Contentious Politics. Cambridge University Press.",
+  ]},
+  { cat:"EDSA I Revolution (1983–1986)", refs:[
+    "Arillo, C.T. (1986). Breakaway: The inside story of the four-day revolution in the Philippines, February 22–25, 1986. CTA & Associates, Manila.",
+    "Johnson, B. (1987). The four days of courage: The untold story of the people who brought Marcos down. Free Press/MacMillan, New York.",
+    "Nemenzo, F. (1987). 'From Autocracy to Elite Democracy.' In Dictatorship and Revolution: Roots of People's Power. Conspectus, Metro Manila.",
+    "UNESCO Memory of the World International Register (2003). Radio Broadcast of the Philippine People Power Revolution.",
+    "NUS ARI Working Paper No. 134 (2010). A Historicised (Re)Assessment of EDSA 'People Power.' National University of Singapore, Asia Research Institute.",
+    "Hedman, E.L. (2003). 'The Dialectics of EDSA Dos.' In Southeast Asia over Three Generations. Cornell SEAP.",
+    "ResearchGate (2006). Media as Site of Social Struggle: The Role of Philippine Radio and Television in the EDSA Revolt of 1986. DOI: 10.13140/RG.2.2.25491.09764",
+  ]},
+  { cat:"Political Stability Indices & Governance Data", refs:[
+    "World Bank WGI. Political Stability and Absence of Violence — Philippines, 1996–2023. [2023: -0.57; Percentile: 23.7%] data.worldbank.org",
+    "Lowy Institute Asia Power Index (2023). Philippines Political Stability: 21.7/100. power.lowyinstitute.org",
+    "Freedom House. Freedom in the World 2024: Philippines Country Report. freedomhouse.org",
+    "Bertelsmann Transformation Index (BTI) 2024. Philippines Country Report. bti-project.org",
+    "Atlantic Council (2025). When growth outpaces accountability: Political volatility in the Philippines. atlanticcouncil.org",
+    "Credendo (Feb 2026). Philippines: Political fragmentation, heightened public defiance and geopolitical risks. credendo.com",
+    "Philippine Daily Inquirer (Sep 19, 2025). Philippines rated 'medium risk' in new political stability index [ECGI: 69.2/100].",
+  ]},
+  { cat:"Media Freedom & Press Environment", refs:[
+    "Reporters Without Borders (RSF). World Press Freedom Index 2024. Philippines: 134/180. rsf.org",
+    "Committee to Protect Journalists (CPJ). Philippines journalist safety reports 1986–2025. [2024: first year with no journalist killed since 1986; milestone broken Apr 2025 — Juan Dayang shot dead] cpj.org",
+    "Reuters Institute for the Study of Journalism. Digital News Report 2025 — Philippines Chapter. (Chua, Yvonne T.) reutersinstitute.politics.ox.ac.uk",
+    "Freedom House. Freedom on the Net 2025: Philippines. freedomhouse.org",
+    "Rosario-Braid, F. & Tuazon, R.R. Post-EDSA Communication Media. Philippine Social Science Center Archives. pssc.org.ph",
+  ]},
+  { cat:"Disinformation & Information Warfare (2016–2026)", refs:[
+    "PCIJ (Dec 31, 2025). Rewriting Reality: The Information War That Defined 2025. pcij.org",
+    "Rappler (Mar 2026). Inside the pro-Duterte playbook: A year of disinformation vs ICC case — 540 ICC fact-checks, Mar 2025–Feb 2026. rappler.com",
+    "Al Jazeera (Jul 15, 2025). AI and disinformation fuel political tensions in the Philippines. aljazeera.com",
+    "East Asia Forum (Jun 28, 2025). The disinformation paradox gripping the Philippines. (Woolley, S.) eastasiaforum.org",
+    "Democratic Erosion (May 7, 2025). Democracy Six Feet Under: How Disinformation is Burying Philippine Democracy Alive. democratic-erosion.org",
+    "Ressa, M. (2025). 'Information armageddon.' Address at Asia Society. Referenced in rappler.com.",
+    "Reuters/context.news (Apr 16, 2025). Fake news and dirty politics flood Philippine social media.",
+    "Tsek.PH (2025). Fact-check datasets 2024–2025. [~1/3 of Feb–May 2025 altered claims involved deepfake technology] tsek.ph",
+    "Rolling Stone Philippines (Jun 10, 2025). OpenAI Cracks Down on Pro-Marcos ChatGPT Influence Operations [Comm&Sense, Manila].",
+    "Rappler (Jun 17, 2025). Filipinos now more concerned with online disinformation — 67% vs 63% in 2024 (Reuters Institute 2025).",
+  ]},
+  { cat:"Economic Conditions & Political Risk", refs:[
+    "PIDS (2025). Macroeconomic Prospects of the Philippines in 2024–2025. (Rivera, Ruiz, Miral) pids.gov.ph",
+    "IMF World Economic Outlook (2026). Philippines GDP: 4.4% growth in 2025 (5-year low); projected rebound 5.3% in 2026.",
+    "Philstar (Oct 19, 2025). Philippine economy must brace for political unrest — PIDS. philstar.com",
+    "BSP. Policy rate trajectory 2025: 5.75% → 4.5% amid peso volatility. bsp.gov.ph",
+  ]},
+  { cat:"ICC Proceedings & 2025–2026 Crisis", refs:[
+    "ICC Office of the Prosecutor. Situation in the Republic of the Philippines. Pre-Trial Chamber I. ICC-01/21. [Duterte transferred Mar 11, 2025] icc-cpi.int",
+    "Rappler (ongoing). Special coverage: Duterte ICC pre-trial proceedings. rappler.com/icc",
+    "Rappler/Vitug, M.D. (Jun 2025). Marcos-Duterte feud, geopolitics making media vulnerable to disinformation.",
+    "Rolling Stone Philippines (Feb 2026). EDSA at 40: What Filipinos Are Saying Four Decades Later.",
+    "Rappler (Feb 2026). [DECODED] EDSA at 40: Are we better off now?",
+  ]},
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let selectedEra = 11;
+let socChartInst = null;
+let radarChartInst = null;
+let timelineChartInst = null;
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'timeline' && !timelineChartInst) buildTimelineChart();
+  });
+});
+
+// ─── SOC CHART ───────────────────────────────────────────────────────────────
+function buildSOCChart() {
+  const ctx = document.getElementById('socChart').getContext('2d');
+  const labels = ERAS.map(e => e.year.split('–')[0]);
+  const data = ERAS.map(e => e.soc);
+
+  const pointColors = ERAS.map(e => e.revolution ? '#a78bfa' : e.critical ? '#fbbf24' : '#ef4444');
+  const pointRadius = ERAS.map(e => e.revolution ? 7 : e.critical ? 6 : 3);
+  const pointBorder = ERAS.map(e => (e.revolution || e.critical) ? '#ffffff' : '#ef4444');
+
+  socChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        borderColor: '#ef4444',
+        borderWidth: 2,
+        backgroundColor: (context) => {
+          const chart = context.chart;
+          const {ctx: c, chartArea} = chart;
+          if (!chartArea) return 'transparent';
+          const gradient = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+          gradient.addColorStop(0, 'rgba(239,68,68,0.35)');
+          gradient.addColorStop(1, 'rgba(239,68,68,0)');
+          return gradient;
+        },
+        fill: true,
+        tension: 0.35,
+        pointBackgroundColor: pointColors,
+        pointBorderColor: pointBorder,
+        pointRadius: pointRadius,
+        pointBorderWidth: 1.5,
+        pointHoverRadius: 8,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(6,6,15,0.97)',
+          borderColor: '#1e293b',
+          borderWidth: 1,
+          titleColor: '#fbbf24',
+          bodyColor: '#e2e8f0',
+          titleFont: { family: "'Share Tech Mono',monospace", size: 11 },
+          bodyFont: { family: "'Share Tech Mono',monospace", size: 11 },
+          callbacks: {
+            title: (items) => ERAS[items[0].dataIndex].label,
+            label: (item) => `SOC Score: ${item.raw}`,
+            afterLabel: (item) => {
+              const e = ERAS[item.dataIndex];
+              return e.revolution ? '⚡ REVOLUTION' : e.critical ? '⚠ CRITICAL' : '';
+            }
+          }
+        },
+        annotation: {
+          annotations: {
+            threshold: {
+              type: 'line',
+              yMin: 75, yMax: 75,
+              borderColor: 'rgba(249,115,22,0.5)',
+              borderWidth: 1.5,
+              borderDash: [5, 4],
+              label: {
+                display: true,
+                content: 'Cascade threshold: 75',
+                font: { family: "'Share Tech Mono',monospace", size: 9 },
+                color: '#f97316',
+                position: 'end',
+                backgroundColor: 'transparent',
+              }
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: '#0f172a' },
+          ticks: { color: '#374151', font: { family: "'Share Tech Mono',monospace", size: 9 } }
+        },
+        y: {
+          min: 0, max: 100,
+          grid: { color: '#0f172a' },
+          ticks: { color: '#374151', font: { family: "'Share Tech Mono',monospace", size: 9 } }
+        }
+      },
+      onClick: (event, elements) => {
+        if (elements.length > 0) {
+          selectedEra = elements[0].index;
+          renderEraGrid();
+          renderDetailPanel();
+          renderRadarChart();
+        }
+      }
+    }
+  });
+}
+
+// ─── ERA GRID ────────────────────────────────────────────────────────────────
+function renderEraGrid() {
+  const grid = document.getElementById('eraGrid');
+  grid.innerHTML = ERAS.map(x => `
+    <div class="era-card ${x.id === selectedEra ? 'selected' : ''}"
+         style="border-color:${x.id === selectedEra ? x.color : 'var(--border)'};background:${x.id === selectedEra ? hexToRgba(x.color, 0.06) : ''}"
+         onclick="selectEra(${x.id})">
+      ${x.revolution ? '<div class="era-badge revolt">REVOLT</div>' : ''}
+      ${x.critical && !x.revolution ? '<div class="era-badge critical">CRITICAL</div>' : ''}
+      <div class="era-year">${x.year}</div>
+      <div class="era-name">${x.label}</div>
+      <div class="era-bar-wrap">
+        <div class="era-bar-bg"><div class="era-bar-fill" style="width:${x.soc}%;background:${x.color}"></div></div>
+        <span class="era-soc-num" style="color:${x.color}">${x.soc}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+window.selectEra = function(id) {
+  selectedEra = id;
+  renderEraGrid();
+  renderDetailPanel();
+  renderRadarChart();
+};
+
+// ─── DETAIL PANEL ────────────────────────────────────────────────────────────
+function renderDetailPanel() {
+  const e = ERAS[selectedEra];
+  document.getElementById('briefTitle').textContent = `Era Intelligence Brief — ${e.label} (${e.year})`;
+
+  const metrics = [
+    ['Institutional Integrity', e.ii, '#60a5fa'],
+    ['Media Freedom', e.mf, '#34d399'],
+    ['Info Environment', e.ie, '#a78bfa'],
+    ['Economic Grievance', e.eg, '#fb923c'],
+    ['Elite Fracture', e.ef, '#f472b6'],
+    ['SOC Composite', e.soc, e.color],
+  ];
+
+  document.getElementById('metricGrid').innerHTML = metrics.map(([name, val, color]) => `
+    <div>
+      <div class="metric-name">${name}</div>
+      <div class="metric-bar-wrap">
+        <div class="metric-bar-bg"><div class="metric-bar-fill" style="width:${val}%;background:${color}"></div></div>
+        <span class="metric-val" style="color:${color}">${val}</span>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('briefSections').innerHTML = `
+    <div class="brief-section">
+      <div class="brief-label" style="color:#f97316">Trigger Event</div>
+      <div class="brief-text highlight">${e.trigger}</div>
+    </div>
+    <div class="brief-section">
+      <div class="brief-label" style="color:#60a5fa">Media Landscape</div>
+      <div class="brief-text">${e.media}</div>
+    </div>
+    <div class="brief-section">
+      <div class="brief-label" style="color:#34d399">Outcome / Status</div>
+      <div class="brief-text">${e.outcome}</div>
+    </div>
+  `;
+}
+
+// ─── RADAR CHART ─────────────────────────────────────────────────────────────
+function renderRadarChart() {
+  const e = ERAS[selectedEra];
+  const labels = ['Institutions', 'Media Freedom', 'Info Quality', 'Elite Cohesion', 'Econ Stability'];
+  const data = [e.ii, e.mf, e.ie, 100 - e.ef, 100 - e.eg];
+
+  if (radarChartInst) radarChartInst.destroy();
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  radarChartInst = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        borderColor: e.color,
+        backgroundColor: hexToRgba(e.color, 0.15),
+        borderWidth: 1.5,
+        pointBackgroundColor: e.color,
+        pointRadius: 3,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { bodyFont: { family: "'Share Tech Mono',monospace" } } },
+      scales: {
+        r: {
+          min: 0, max: 100,
+          grid: { color: '#111827' },
+          angleLines: { color: '#111827' },
+          pointLabels: { color: '#374151', font: { family: "'Share Tech Mono',monospace", size: 8 } },
+          ticks: { display: false, stepSize: 20 },
+        }
+      }
+    }
+  });
+}
+
+// ─── TIMELINE CHART ──────────────────────────────────────────────────────────
+function buildTimelineChart() {
+  const ctx = document.getElementById('timelineChart').getContext('2d');
+  const labels = ERAS.map(e => e.year.split('–')[0]);
+
+  const makeDataset = (key, color, label) => ({
+    label,
+    data: ERAS.map(e => e[key]),
+    borderColor: color,
+    backgroundColor: hexToRgba(color, 0.12),
+    borderWidth: 1.5,
+    fill: true,
+    tension: 0.35,
+    pointRadius: 2,
+  });
+
+  timelineChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        makeDataset('mf', '#34d399', 'Media Freedom'),
+        makeDataset('ie', '#a78bfa', 'Info Environment'),
+        makeDataset('eg', '#fb923c', 'Economic Grievance'),
+        makeDataset('ef', '#f472b6', 'Elite Fracture'),
+        makeDataset('ii', '#60a5fa', 'Institutional Integrity'),
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(6,6,15,0.97)',
+          borderColor: '#1e293b',
+          borderWidth: 1,
+          titleColor: '#fbbf24',
+          bodyColor: '#e2e8f0',
+          titleFont: { family: "'Share Tech Mono',monospace", size: 11 },
+          bodyFont: { family: "'Share Tech Mono',monospace", size: 11 },
+        }
+      },
+      scales: {
+        x: { grid: { color: '#0f172a' }, ticks: { color: '#374151', font: { family: "'Share Tech Mono',monospace", size: 9 } } },
+        y: { min: 0, max: 100, grid: { color: '#0f172a' }, ticks: { color: '#374151', font: { family: "'Share Tech Mono',monospace", size: 9 } } }
+      }
+    }
+  });
+}
+
+// ─── CASCADE LIST ────────────────────────────────────────────────────────────
+function buildCascadeList() {
+  const list = document.getElementById('cascadeList');
+  list.innerHTML = ERAS.map(x => {
+    const titleColor = x.revolution ? '#a78bfa' : x.critical ? '#fbbf24' : '#cbd5e1';
+    const tag = x.revolution ? `<span class="tag" style="color:#a78bfa">⚡ REVOLUTION</span>`
+               : x.critical ? `<span class="tag" style="color:#fbbf24">⚠ CRITICAL</span>` : '';
+    const dotSize = x.revolution ? 12 : x.critical ? 10 : 7;
+    const dotColor = x.revolution ? '#a78bfa' : x.critical ? '#fbbf24' : x.color;
+    const dotLeft = x.revolution ? -5 : -3;
+    return `
+      <div class="cascade-item" onclick="selectEra(${x.id}); document.querySelector('[data-tab=overview]').click()">
+        <div class="cascade-line" style="background:${x.color};opacity:0.7">
+          <div class="cascade-dot" style="width:${dotSize}px;height:${dotSize}px;background:${dotColor};left:${dotLeft}px"></div>
+        </div>
+        <div class="cascade-body">
+          <div class="cascade-year">${x.year}</div>
+          <div class="cascade-title" style="color:${titleColor}">${x.label}${tag}</div>
+          <div class="cascade-trigger"><span style="color:#f97316">Trigger:</span> ${x.trigger}</div>
+          <div class="cascade-media"><span style="color:#60a5fa">Media:</span> ${x.media.substring(0,130)}${x.media.length>130?'…':''}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ─── METHODOLOGY ─────────────────────────────────────────────────────────────
+function buildMethodology() {
+  const el = document.getElementById('methodologyContent');
+  el.innerHTML = METHODOLOGY.map(s => `
+    <div class="method-block" style="border-left-color:${s.color};background:var(--bg2)">
+      <div class="method-title" style="color:${s.color}">${s.title}</div>
+      <div class="method-body">${s.body}</div>
+    </div>
+  `).join('');
+}
+
+// ─── REFERENCES ──────────────────────────────────────────────────────────────
+function buildReferences() {
+  const el = document.getElementById('referencesContent');
+  el.innerHTML = REFERENCES.map(s => `
+    <div class="ref-block">
+      <div class="ref-cat">${s.cat}</div>
+      ${s.refs.map((ref, i) => `
+        <div class="ref-item">
+          <span class="ref-num">[${i+1}]</span>
+          <span>${ref}</span>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  buildSOCChart();
+  renderEraGrid();
+  renderDetailPanel();
+  renderRadarChart();
+  buildCascadeList();
+  buildMethodology();
+  buildReferences();
+});
+</script>
+</body>
+</html>

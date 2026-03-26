@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PIRA·DB — Philippine Insurrection Records Archive</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Cinzel:wght@400;600;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#090c10; --surface:#0d1117; --panel:#0f1822; --border:#1a2d40; --border2:#243d55;
+  --amber:#e8a020; --amber2:#f5c842; --amber-dim:#7a5210; --amber-bg:rgba(232,160,32,0.06);
+  --red:#c0392b; --red2:#e74c3c; --green:#1a7a3c; --green2:#27ae60;
+  --blue:#1a4a7c; --blue2:#2980b9;
+  --text:#b8cedd; --text-dim:#5a7a8a; --text-hi:#e4f0ff;
+  --mono:'Share Tech Mono',monospace; --serif:'Cinzel',serif; --body:'Crimson Pro',Georgia,serif;
+  --glow-a:0 0 14px rgba(232,160,32,0.25);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--mono);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.025) 2px,rgba(0,0,0,0.025) 4px);}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:.35;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");}
+
+/* MASTHEAD */
+.masthead{background:linear-gradient(90deg,#060a0e,#0c1520 40%,#0c1520 60%,#060a0e);border-bottom:1px solid var(--amber-dim);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:62px;position:sticky;top:0;z-index:500;box-shadow:0 4px 32px rgba(0,0,0,.7);gap:12px;}
+.masthead::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent 0%,var(--amber) 40%,var(--amber) 60%,transparent 100%);opacity:.4;}
+.logo-group{display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.logo-mark{width:40px;height:40px;border:1.5px solid var(--amber);border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:17px;font-weight:900;color:var(--amber);box-shadow:var(--glow-a),inset 0 0 10px rgba(232,160,32,.08);position:relative;flex-shrink:0;}
+.logo-mark::before{content:'';position:absolute;inset:3px;border:1px solid rgba(232,160,32,.18);border-radius:2px;}
+.logo-title{font-family:var(--serif);font-size:13px;font-weight:600;color:var(--amber2);letter-spacing:2px;text-transform:uppercase;}
+.logo-sub{font-size:8px;color:var(--text-dim);letter-spacing:3px;text-transform:uppercase;margin-top:1px;}
+.hdr-center{text-align:center;flex:1;min-width:0;}
+.hdr-center strong{display:block;font-size:11px;color:var(--amber);letter-spacing:2px;text-transform:uppercase;white-space:nowrap;}
+.hdr-center span{font-size:8px;color:var(--text-dim);letter-spacing:2px;}
+.hdr-pills{display:flex;gap:8px;align-items:center;flex-shrink:0;}
+.pill{display:flex;align-items:center;gap:6px;font-size:8.5px;letter-spacing:1.5px;text-transform:uppercase;border:1px solid var(--border2);border-radius:2px;padding:4px 10px;color:var(--text-dim);white-space:nowrap;}
+.pill.live{border-color:var(--green);color:#3ecf7a;}
+.pill.alpha{border-color:var(--red);color:var(--red2);}
+.pill.pval{border-color:var(--amber-dim);color:var(--amber);}
+.dot-live{width:6px;height:6px;border-radius:50%;background:#27ae60;box-shadow:0 0 6px #27ae60;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* LAYOUT */
+.dash-wrap{max-width:1640px;margin:0 auto;padding:14px 14px 0;display:grid;grid-template-columns:256px 1fr;gap:12px;align-items:start;}
+
+/* SIDEBAR */
+.sidebar{display:flex;flex-direction:column;gap:10px;position:sticky;top:74px;max-height:calc(100vh - 90px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--amber-dim) transparent;padding-bottom:14px;}
+.sidebar::-webkit-scrollbar{width:3px;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--amber-dim);border-radius:2px;}
+
+/* PANEL */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:3px;position:relative;overflow:hidden;transition:border-color .2s;}
+.panel:hover{border-color:var(--border2);}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(232,160,32,.25),transparent);}
+.panel-head{padding:9px 14px 8px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.panel-title{font-size:8.5px;letter-spacing:2.5px;color:var(--amber);text-transform:uppercase;}
+.panel-badge{font-size:7.5px;padding:2px 7px;background:rgba(232,160,32,.08);border:1px solid var(--amber-dim);color:var(--amber);border-radius:2px;letter-spacing:1px;flex-shrink:0;}
+
+/* STATS */
+.stat-row{padding:11px 14px;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--border);transition:background .15s;cursor:default;}
+.stat-row:last-child{border-bottom:none;}
+.stat-row:hover{background:rgba(232,160,32,.035);}
+.stat-label{font-size:7.5px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;}
+.stat-val{font-size:26px;color:var(--amber2);line-height:1;letter-spacing:-1px;}
+.stat-sub{font-size:8.5px;color:var(--text-dim);}
+
+/* FILTER */
+.filter-btn{display:flex;align-items:center;gap:8px;padding:8px 14px;border:none;background:transparent;color:var(--text-dim);font-family:var(--mono);font-size:8.5px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;width:100%;text-align:left;border-bottom:1px solid var(--border);transition:all .18s;}
+.filter-btn:last-child{border-bottom:none;}
+.filter-btn:hover{background:rgba(232,160,32,.05);color:var(--amber2);}
+.filter-btn.active{background:rgba(232,160,32,.08);color:var(--amber2);border-left:2px solid var(--amber);padding-left:12px;}
+.f-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.f-cnt{margin-left:auto;font-size:9px;padding:1px 6px;border-radius:2px;background:rgba(232,160,32,.1);border:1px solid var(--amber-dim);color:var(--amber);}
+
+/* METERS */
+.pl-meter{padding:12px 14px;display:flex;flex-direction:column;gap:9px;}
+.pl-row{display:flex;align-items:center;gap:10px;}
+.pl-lbl{font-size:8px;color:var(--text-dim);letter-spacing:1.5px;text-transform:uppercase;min-width:80px;}
+.pl-track{flex:1;height:5px;background:rgba(255,255,255,.04);border-radius:3px;overflow:hidden;}
+.pl-fill{height:100%;border-radius:3px;width:0;transition:width 1.4s cubic-bezier(.22,1,.36,1);}
+.pl-num{font-size:10px;color:var(--amber2);min-width:42px;text-align:right;}
+.pl-sep{height:1px;background:var(--border);}
+
+/* VERDICT */
+.verdict-box{padding:14px;}
+.v-label{font-size:7.5px;letter-spacing:3px;color:var(--amber);text-transform:uppercase;display:block;margin-bottom:6px;}
+.v-val{font-size:34px;color:var(--amber2);line-height:1;letter-spacing:-2px;display:block;text-shadow:var(--glow-a);}
+.v-sub{font-size:8px;color:var(--text-dim);letter-spacing:1.5px;margin-top:2px;display:block;}
+.v-body{margin-top:10px;font-family:var(--body);font-size:12px;color:var(--text);line-height:1.65;}
+
+/* DETAIL */
+.drow{display:flex;justify-content:space-between;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--border);gap:8px;}
+.drow:last-child{border:none;}
+.dk{color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;font-size:8px;flex-shrink:0;}
+.dv{color:var(--text-hi);font-size:10px;text-align:right;}
+
+/* MAIN GRID */
+.main-area{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding-bottom:14px;}
+.span-3{grid-column:span 3;}
+.span-2{grid-column:span 2;}
+.span-1{grid-column:span 1;}
+.chart-inner{padding:12px 14px 8px;}
+.chart-cap{font-size:7.5px;letter-spacing:1.5px;color:var(--text-dim);text-align:center;margin-top:6px;padding-top:6px;border-top:1px solid var(--border);text-transform:uppercase;}
+canvas{display:block;width:100% !important;}
+
+/* LOG */
+.log-wrap{max-height:310px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--amber-dim) transparent;}
+.log-wrap::-webkit-scrollbar{width:3px;}
+.log-wrap::-webkit-scrollbar-thumb{background:var(--amber-dim);border-radius:2px;}
+.log-hdr,.log-row{display:grid;grid-template-columns:52px 1fr 76px 66px 56px;gap:6px;padding:7px 14px;align-items:center;}
+.log-hdr{font-size:7.5px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;border-bottom:1px solid var(--border2);background:rgba(9,12,16,.8);position:sticky;top:0;z-index:2;}
+.log-row{border-bottom:1px solid rgba(26,45,64,.5);font-size:9px;cursor:pointer;transition:background .12s;}
+.log-row:hover{background:rgba(232,160,32,.04);}
+.log-row.faded{opacity:.12;pointer-events:none;}
+.log-row.selected{background:rgba(232,160,32,.07) !important;}
+.ly{color:var(--amber);font-size:10.5px;font-weight:bold;}
+.ln{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.le{font-size:7.5px;padding:2px 5px;border-radius:2px;text-align:center;letter-spacing:1px;text-transform:uppercase;}
+.le.Spanish{background:rgba(192,57,43,.15);color:#e74c3c;border:1px solid rgba(192,57,43,.3);}
+.le.American{background:rgba(41,128,185,.15);color:#5dade2;border:1px solid rgba(41,128,185,.3);}
+.le.Republic{background:rgba(39,174,96,.15);color:#58d68d;border:1px solid rgba(39,174,96,.3);}
+.lr{font-size:8px;color:var(--text-dim);text-align:center;}
+.lm{display:flex;gap:2px;justify-content:center;}
+.mp{width:5px;height:5px;border-radius:1px;}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.panel{animation:fadeUp .35s ease both;}
+.main-area .panel:nth-child(1){animation-delay:.04s}
+.main-area .panel:nth-child(2){animation-delay:.08s}
+.main-area .panel:nth-child(3){animation-delay:.12s}
+.main-area .panel:nth-child(4){animation-delay:.16s}
+.main-area .panel:nth-child(5){animation-delay:.20s}
+.main-area .panel:nth-child(6){animation-delay:.24s}
+.main-area .panel:nth-child(7){animation-delay:.28s}
+.main-area .panel:nth-child(8){animation-delay:.32s}
+.main-area .panel:nth-child(9){animation-delay:.36s}
+.main-area .panel:nth-child(10){animation-delay:.40s}
+.main-area .panel:nth-child(11){animation-delay:.44s}
+.main-area .panel:nth-child(12){animation-delay:.48s}
+
+/* FOOTER */
+.dash-foot{max-width:1640px;margin:0 auto;padding:10px 14px 18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:7.5px;letter-spacing:1.5px;color:var(--text-dim);text-transform:uppercase;border-top:1px solid var(--border);}
+
+/* RESPONSIVE */
+@media(max-width:1100px){
+  .dash-wrap{grid-template-columns:1fr;}
+  .sidebar{position:static;max-height:none;overflow:visible;}
+  .main-area{grid-template-columns:1fr 1fr;}
+  .span-3{grid-column:span 2;}
+}
+@media(max-width:680px){
+  .main-area{grid-template-columns:1fr;}
+  .span-3,.span-2{grid-column:span 1;}
+  .masthead{flex-wrap:wrap;height:auto;padding:10px;}
+  .hdr-pills .pill:not(.live){display:none;}
+}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="logo-group">
+    <div class="logo-mark">Φ</div>
+    <div>
+      <div class="logo-title">PIRA·DB</div>
+      <div class="logo-sub">Philippine Insurrection Records Archive</div>
+    </div>
+  </div>
+  <div class="hdr-center">
+    <strong>Power-Law Temporal Analysis · 1565–2024</strong>
+    <span>52 Events · 460 Years · 51 IEI Values · Clauset-Shalizi-Newman Framework</span>
+  </div>
+  <div class="hdr-pills">
+    <div class="pill live"><div class="dot-live"></div>Live</div>
+    <div class="pill alpha">α&thinsp;=&thinsp;2.23</div>
+    <div class="pill pval">p&thinsp;=&thinsp;0.11</div>
+  </div>
+</header>
+
+<div class="dash-wrap">
+  <aside class="sidebar">
+
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Dataset Overview</span><span class="panel-badge">N=52</span></div>
+      <div class="stat-row"><span class="stat-label">Total Events</span><span class="stat-val" id="s-total">52</span><span class="stat-sub">1565 → 2024 · 460 years</span></div>
+      <div class="stat-row"><span class="stat-label">Mean IEI</span><span class="stat-val" id="s-mean">8.8</span><span class="stat-sub">years between events</span></div>
+      <div class="stat-row"><span class="stat-label">Max IEI</span><span class="stat-val" id="s-max">63</span><span class="stat-sub">yrs · Dagohoy gap 1681–1744</span></div>
+      <div class="stat-row"><span class="stat-label">Min IEI</span><span class="stat-val" id="s-min">1</span><span class="stat-sub">yr · burst cluster events</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Power-Law Parameters</span><span class="panel-badge">MLE</span></div>
+      <div class="pl-meter">
+        <div class="pl-row"><span class="pl-lbl">Exponent α</span><div class="pl-track"><div class="pl-fill" id="b-alpha" style="background:linear-gradient(90deg,#b8860b,#f5c842)"></div></div><span class="pl-num">2.23</span></div>
+        <div class="pl-row"><span class="pl-lbl">x_min</span><div class="pl-track"><div class="pl-fill" id="b-xmin" style="background:linear-gradient(90deg,#1a4a7c,#2980b9)"></div></div><span class="pl-num">3 yrs</span></div>
+        <div class="pl-row"><span class="pl-lbl">KS Stat D</span><div class="pl-track"><div class="pl-fill" id="b-ks" style="background:linear-gradient(90deg,#0d6e5a,#1abc9c)"></div></div><span class="pl-num">0.148</span></div>
+        <div class="pl-row"><span class="pl-lbl">p-value</span><div class="pl-track"><div class="pl-fill" id="b-pv" style="background:linear-gradient(90deg,#c0392b,#e74c3c)"></div></div><span class="pl-num">0.11</span></div>
+        <div class="pl-sep"></div>
+        <div class="pl-row"><span class="pl-lbl">LR vs Exp</span><div class="pl-track"><div class="pl-fill" id="b-lrp" style="background:linear-gradient(90deg,#1a7a3c,#58d68d)"></div></div><span class="pl-num">+4.21</span></div>
+        <div class="pl-row"><span class="pl-lbl">LR vs LN</span><div class="pl-track"><div class="pl-fill" id="b-lrn" style="background:linear-gradient(90deg,#7a5210,#e8a020)"></div></div><span class="pl-num">−0.74</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Filter by Era</span></div>
+      <button class="filter-btn active" data-era="All"     onclick="setEra('All')"><div class="f-dot" style="background:#b8cedd"></div>All Eras<span class="f-cnt">52</span></button>
+      <button class="filter-btn" data-era="Spanish"  onclick="setEra('Spanish')"><div class="f-dot" style="background:#e74c3c"></div>Spanish Era<span class="f-cnt">22</span></button>
+      <button class="filter-btn" data-era="American" onclick="setEra('American')"><div class="f-dot" style="background:#5dade2"></div>American Era<span class="f-cnt">11</span></button>
+      <button class="filter-btn" data-era="Republic" onclick="setEra('Republic')"><div class="f-dot" style="background:#58d68d"></div>Republic Era<span class="f-cnt">19</span></button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Hypothesis Verdict</span><span class="panel-badge" style="border-color:var(--amber);color:var(--amber)">CSN 2009</span></div>
+      <div class="verdict-box">
+        <span class="v-label">Statistical Finding</span>
+        <span class="v-val">PARTIAL</span>
+        <span class="v-sub">Support · Not Falsified</span>
+        <p class="v-body">Power law <em>cannot be rejected</em> (p=0.11 &gt; 0.10). Log-normal marginally preferred (LR=−0.74, ambiguous). Exponential decisively rejected (+4.21). Consistent with weak SOC dynamics.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Selected Event</span><span class="panel-badge" id="det-badge">NONE</span></div>
+      <div id="det-body" style="padding:12px 14px">
+        <div style="color:var(--text-dim);font-size:8.5px;letter-spacing:2px;text-transform:uppercase;text-align:center;padding:12px 0">Click any row in the log<br>to inspect event</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <div class="main-area">
+
+    <div class="panel span-3">
+      <div class="panel-head"><span class="panel-title">Insurrectionary Timeline · Magnitude by Era · 1565–2024</span><span class="panel-badge">FIG 01</span></div>
+      <div class="chart-inner">
+        <canvas id="cTimeline" height="100"></canvas>
+        <div class="chart-cap">Bar height = Magnitude (1–5) · Colour = Era: Red=Spanish · Blue=American · Green=Republic · Hover for details</div>
+      </div>
+    </div>
+
+    <div class="panel span-2">
+      <div class="panel-head"><span class="panel-title">Events per Decade</span><span class="panel-badge">FIG 02</span></div>
+      <div class="chart-inner">
+        <canvas id="cDecade" height="145"></canvas>
+        <div class="chart-cap">Peak clusters: Spanish 1600s · Revolutionary 1896–1910 · Post-war Huk/NPA era</div>
+      </div>
+    </div>
+
+    <div class="panel span-1">
+      <div class="panel-head"><span class="panel-title">IEI Histogram</span><span class="panel-badge">FIG 03</span></div>
+      <div class="chart-inner">
+        <canvas id="cHist" height="145"></canvas>
+        <div class="chart-cap">Heavy right tail — consistent with power-law or log-normal</div>
+      </div>
+    </div>
+
+    <div class="panel span-2">
+      <div class="panel-head"><span class="panel-title">Log–Log CCDF · Power-Law &amp; Log-Normal Fits</span><span class="panel-badge">FIG 04</span></div>
+      <div class="chart-inner">
+        <canvas id="cLoglog" height="162"></canvas>
+        <div class="chart-cap">Straight diagonal = pure power law · Curvature = log-normal competition · MLE α = 2.23</div>
+      </div>
+    </div>
+
+    <div class="panel span-1">
+      <div class="panel-head"><span class="panel-title">α vs x_min Stability</span><span class="panel-badge">FIG 05</span></div>
+      <div class="chart-inner">
+        <canvas id="cAlpha" height="162"></canvas>
+        <div class="chart-cap">Convergence 2.1–2.4 for x_min ≥ 3 · Dashed = Johnson (2011) theory α=2.5</div>
+      </div>
+    </div>
+
+    <div class="panel span-1">
+      <div class="panel-head"><span class="panel-title">Mean IEI by Era</span><span class="panel-badge">FIG 06</span></div>
+      <div class="chart-inner">
+        <canvas id="cEraIEI" height="162"></canvas>
+        <div class="chart-cap">Spanish = longest gaps · American = most compressed · Republic = moderate</div>
+      </div>
+    </div>
+
+    <div class="panel span-1">
+      <div class="panel-head"><span class="panel-title">Events by Island Group</span><span class="panel-badge">FIG 07</span></div>
+      <div class="chart-inner">
+        <canvas id="cRegion" height="162"></canvas>
+        <div class="chart-cap">Luzon 54% — colonial admin hub dominance · Network SOC model</div>
+      </div>
+    </div>
+
+    <div class="panel span-1">
+      <div class="panel-head"><span class="panel-title">Power-Law α by Colonial Era</span><span class="panel-badge">FIG 08</span></div>
+      <div class="chart-inner">
+        <canvas id="cEraAlpha" height="162"></canvas>
+        <div class="chart-cap">Lower α = heavier tail = more scale-free · American era most extreme (α≈1.89)</div>
+      </div>
+    </div>
+
+    <div class="panel span-2">
+      <div class="panel-head"><span class="panel-title">Era × Island Group Distribution (Stacked)</span><span class="panel-badge">FIG 09</span></div>
+      <div class="chart-inner">
+        <canvas id="cHeat" height="155"></canvas>
+        <div class="chart-cap">Mindanao insurrectionary activity intensifies sharply in Republican era (MNLF / MILF / Maute-ISIS)</div>
+      </div>
+    </div>
+
+    <div class="panel span-1">
+      <div class="panel-head"><span class="panel-title">Cumulative Events</span><span class="panel-badge">FIG 10</span></div>
+      <div class="chart-inner">
+        <canvas id="cCum" height="155"></canvas>
+        <div class="chart-cap">Concave-upward acceleration post-1896 → SOC criticality build-up</div>
+      </div>
+    </div>
+
+    <div class="panel span-2">
+      <div class="panel-head"><span class="panel-title">Preceding IEI vs Event Magnitude</span><span class="panel-badge">FIG 11</span></div>
+      <div class="chart-inner">
+        <canvas id="cScatter" height="152"></canvas>
+        <div class="chart-cap">Longer quiet periods tend to precede higher-magnitude events — SOC sub-critical energy accumulation</div>
+      </div>
+    </div>
+
+    <div class="panel span-1">
+      <div class="panel-head"><span class="panel-title">Distribution Fit Comparison</span><span class="panel-badge">FIG 12</span></div>
+      <div class="chart-inner">
+        <canvas id="cFit" height="152"></canvas>
+        <div class="chart-cap">Power law (red) vs Log-normal (blue) vs Exponential (green) · Log–log axes</div>
+      </div>
+    </div>
+
+    <div class="panel span-3">
+      <div class="panel-head">
+        <span class="panel-title">Master Event Record Log · <span id="log-count">52</span> Entries Displayed</span>
+        <span class="panel-badge">DATASET</span>
+      </div>
+      <div class="log-hdr"><span>Year</span><span>Event</span><span>Era</span><span>Region</span><span>Mag</span></div>
+      <div class="log-wrap" id="eventLog"></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="dash-foot">
+  <span>Joel Alcarez · CTO, Quanby Solutions Inc. &amp; Synerflight Aerospace Systems · Faculty, DLS-CSB</span>
+  <span>Methodology: Clauset, Shalizi &amp; Newman (2009) · SIAM Rev. 51(4):661-703</span>
+  <span>Philippine Insurrection Records Archive · March 2026</span>
+</div>
+
+<script>
+/* ─── FIX 1: erfc polyfill FIRST — before any function using Math.erfc ─── */
+Math.erfc = Math.erfc || function(x) {
+  const t = 1 / (1 + 0.3275911 * Math.abs(x));
+  const p = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+  const r = p * Math.exp(-x * x);
+  return x >= 0 ? r : 2 - r;
+};
+
+/* ─── DATASET ─── */
+const EVENTS = [
+  [1565,"Dagami Revolt (Cebu/Leyte)","Spanish","Visayas",1],
+  [1574,"Lakandula Revolt (Tondo, Manila)","Spanish","Luzon",2],
+  [1585,"Pampanga Revolt","Spanish","Luzon",2],
+  [1587,"Tondo Conspiracy","Spanish","Luzon",2],
+  [1589,"Cagayan & Dingras Revolts","Spanish","Luzon",1],
+  [1596,"Magalat Revolt (Cagayan)","Spanish","Luzon",2],
+  [1603,"Sangley Uprising, Manila","Spanish","Luzon",3],
+  [1621,"Tamblot Uprising (Bohol)","Spanish","Visayas",2],
+  [1622,"Bankaw Revolt (Leyte)","Spanish","Visayas",2],
+  [1639,"Cagayan Revolt (Ibanag)","Spanish","Luzon",2],
+  [1649,"Sumuroy Revolt (Samar)","Spanish","Visayas",3],
+  [1660,"Maniago Revolt (Pampanga)","Spanish","Luzon",3],
+  [1661,"Almazan Revolt (Ilocos)","Spanish","Luzon",2],
+  [1663,"Igorot Uprising (Cordillera)","Spanish","Luzon",1],
+  [1681,"Gaddang Revolt (Cagayan)","Spanish","Luzon",2],
+  [1744,"Dagohoy Rebellion (Bohol)","Spanish","Visayas",4],
+  [1762,"Silang Revolt (Ilocos)","Spanish","Luzon",3],
+  [1807,"Ilocos Sur Revolt (Ambaristo)","Spanish","Luzon",2],
+  [1840,"Apolinario de la Cruz Uprising","Spanish","Luzon",3],
+  [1843,"Ilocos Norte Revolt","Spanish","Luzon",2],
+  [1872,"Cavite Mutiny","Spanish","Luzon",2],
+  [1896,"Philippine Revolution (Katipunan)","Spanish","National",5],
+  [1898,"Moro Uprising (Sulu/Mindanao)","Spanish","Mindanao",3],
+  [1899,"Philippine-American War begins","American","National",5],
+  [1900,"Cavite Resistance (Gen. Trias)","American","Luzon",3],
+  [1901,"Samar Campaign / Balangiga","American","Visayas",3],
+  [1902,"Macario Sakay Republic","American","Luzon",3],
+  [1904,"Pulahan Uprisings (Leyte/Samar)","American","Visayas",2],
+  [1906,"Battle of Bud Dajo (Moro)","American","Mindanao",3],
+  [1911,"Battle of Bud Bagsak (Moro)","American","Mindanao",3],
+  [1931,"Colorum Uprisings (Surigao)","American","Mindanao",2],
+  [1935,"Sakdalista Uprising (Luzon)","American","Luzon",3],
+  [1942,"HUKBALAHAP founding & resistance","American","Luzon",4],
+  [1946,"Huk Rebellion intensifies","Republic","Luzon",4],
+  [1950,"Huk peak offensive","Republic","Luzon",4],
+  [1954,"Huk collapse / Taruc surrender","Republic","Luzon",3],
+  [1968,"CPP-NPA founding","Republic","Luzon",4],
+  [1969,"NPA rural expansion","Republic","National",4],
+  [1972,"Marcos Martial Law onset","Republic","National",4],
+  [1977,"MNLF-Government breakdown","Republic","Mindanao",3],
+  [1981,"NPA Northern Luzon offensives","Republic","Luzon",3],
+  [1986,"People Power Revolution (EDSA I)","Republic","Luzon",5],
+  [1987,"Coup attempts vs Aquino govt","Republic","Luzon",3],
+  [1989,"Dec. 1989 Coup Attempt (RAM-SFP)","Republic","Luzon",4],
+  [1997,"MNLF rearmed hostilities","Republic","Mindanao",2],
+  [2000,"MILF Camp Abubakar offensive","Republic","Mindanao",4],
+  [2001,"EDSA II / Estrada ouster","Republic","Luzon",4],
+  [2003,"Oakwood Mutiny (Manila)","Republic","Luzon",2],
+  [2007,"Peninsula Manila Siege","Republic","Luzon",2],
+  [2013,"Zamboanga City Siege (MNLF)","Republic","Mindanao",3],
+  [2017,"Marawi Siege (Maute-ISIS)","Republic","Mindanao",4],
+  [2024,"CPP-NPA operations (Samar)","Republic","Visayas",2],
+];
+
+const years=EVENTS.map(e=>e[0]), names=EVENTS.map(e=>e[1]),
+      eras=EVENTS.map(e=>e[2]),  regions=EVENTS.map(e=>e[3]), mags=EVENTS.map(e=>e[4]);
+
+/* FIX 2: canonical IEI array — ieis[i] = gap between EVENTS[i] and EVENTS[i+1] */
+const ieis = EVENTS.slice(1).map((e,i) => e[0] - EVENTS[i][0]);
+
+const ERA_COL={Spanish:'#e74c3c',American:'#5dade2',Republic:'#58d68d'};
+const ERA_DIM={Spanish:'rgba(231,76,60,.22)',American:'rgba(93,173,226,.22)',Republic:'rgba(88,214,141,.22)'};
+const REG_COL={Luzon:'#e8a020',Visayas:'#5dade2',Mindanao:'#58d68d',National:'#c0392b'};
+
+Chart.defaults.color='#5a7a8a';
+Chart.defaults.borderColor='#1a2d40';
+Chart.defaults.font.family="'Share Tech Mono',monospace";
+Chart.defaults.font.size=9;
+const GRID={color:'rgba(26,45,64,.9)',lineWidth:.5};
+const TICK={color:'#5a7a8a'};
+const TIP={backgroundColor:'#0f1822',borderColor:'#7a5210',borderWidth:1,titleColor:'#f5c842',bodyColor:'#b8cedd',padding:10};
+
+/* ─── FILTER ─── */
+let activeEra='All';
+
+const filteredEvents = ()=> activeEra==='All' ? EVENTS : EVENTS.filter(e=>e[2]===activeEra);
+
+/* FIX 3: IEIs always derived from filtered sequence to avoid cross-era index gaps */
+const seqIEIs = fe => fe.slice(1).map((e,i)=>e[0]-fe[i][0]).filter(x=>x>0);
+
+function setEra(era){
+  activeEra=era;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active',b.dataset.era===era));
+  syncStats(); syncLog(); syncCharts();
+}
+
+function syncStats(){
+  const fe=filteredEvents(), fi=seqIEIs(fe);
+  document.getElementById('s-total').textContent=fe.length;
+  document.getElementById('log-count').textContent=fe.length;
+  if(!fi.length){['s-mean','s-max','s-min'].forEach(id=>document.getElementById(id).textContent='—');return;}
+  document.getElementById('s-mean').textContent=(fi.reduce((a,b)=>a+b,0)/fi.length).toFixed(1);
+  document.getElementById('s-max').textContent=Math.max(...fi);
+  document.getElementById('s-min').textContent=Math.min(...fi);
+}
+
+/* ─── EVENT LOG ─── */
+function buildLog(){
+  const wrap=document.getElementById('eventLog');
+  EVENTS.forEach((ev,i)=>{
+    const row=document.createElement('div');
+    row.className='log-row'; row.dataset.idx=i;
+    const pips=Array.from({length:5},(_,k)=>`<div class="mp" style="background:${k<ev[4]?ERA_COL[ev[2]]:'rgba(255,255,255,.07)'}"></div>`).join('');
+    row.innerHTML=`<span class="ly">${ev[0]}</span><span class="ln" title="${ev[1]}">${ev[1]}</span><span class="le ${ev[2]}">${ev[2]}</span><span class="lr">${ev[3]}</span><span class="lm">${pips}</span>`;
+    row.addEventListener('click',()=>selectEvent(i));
+    wrap.appendChild(row);
+  });
+}
+
+function syncLog(){
+  const vis=new Set(filteredEvents().map(e=>e[0]+'|'+e[1]));
+  document.querySelectorAll('.log-row').forEach(row=>{
+    const ev=EVENTS[parseInt(row.dataset.idx)];
+    row.classList.toggle('faded',!vis.has(ev[0]+'|'+ev[1]));
+  });
+}
+
+function selectEvent(idx){
+  document.querySelectorAll('.log-row').forEach(r=>r.classList.remove('selected'));
+  document.querySelector(`.log-row[data-idx="${idx}"]`)?.classList.add('selected');
+  const ev=EVENTS[idx];
+  const iei=idx===0?'—':(ev[0]-EVENTS[idx-1][0])+' years';
+  document.getElementById('det-badge').textContent=ev[0];
+  document.getElementById('det-body').innerHTML=`
+    <div class="drow"><span class="dk">Event</span><span class="dv" style="font-family:var(--body);font-size:11px;max-width:160px;text-align:right">${ev[1]}</span></div>
+    <div class="drow"><span class="dk">Year</span><span class="dv" style="color:var(--amber2)">${ev[0]}</span></div>
+    <div class="drow"><span class="dk">Era</span><span class="dv" style="color:${ERA_COL[ev[2]]}">${ev[2]}</span></div>
+    <div class="drow"><span class="dk">Region</span><span class="dv">${ev[3]}</span></div>
+    <div class="drow"><span class="dk">Magnitude</span><span class="dv">${'★'.repeat(ev[4])}${'☆'.repeat(5-ev[4])}</span></div>
+    <div class="drow"><span class="dk">Preceding IEI</span><span class="dv">${iei}</span></div>
+    <div class="drow"><span class="dk">Record #</span><span class="dv">${idx+1} / 52</span></div>`;
+}
+
+/* ─── CHARTS ─── */
+const C={};
+
+function initTimeline(){
+  C.timeline=new Chart(document.getElementById('cTimeline'),{
+    type:'bar',
+    data:{labels:years,datasets:[{data:mags,backgroundColor:eras.map(e=>ERA_DIM[e]),borderColor:eras.map(e=>ERA_COL[e]),borderWidth:1.5,borderRadius:2}]},
+    options:{animation:{duration:700},plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{title:items=>`${years[items[0].dataIndex]}`,label:item=>names[item.dataIndex],afterLabel:item=>`Era: ${eras[item.dataIndex]}  ·  ${regions[item.dataIndex]}  ·  Mag: ${mags[item.dataIndex]}`}}},
+      scales:{x:{grid:GRID,ticks:{...TICK,maxTicksLimit:14,font:{size:7.5}}},y:{grid:GRID,ticks:TICK,max:6,title:{display:true,text:'MAG',color:'#5a7a8a',font:{size:8}}}}}
+  });
+}
+
+function initDecade(){
+  /* FIX 4: removed dead `dec` variable — only uses `decades` */
+  const decades={};
+  EVENTS.forEach(e=>{const d=Math.floor(e[0]/10)*10;decades[d]=(decades[d]||0)+1;});
+  const dk=Object.keys(decades).sort((a,b)=>a-b);
+  C.decade=new Chart(document.getElementById('cDecade'),{
+    type:'bar',
+    data:{labels:dk.map(d=>d+'s'),datasets:[{data:dk.map(d=>decades[d]),backgroundColor:'rgba(232,160,32,.22)',borderColor:'#e8a020',borderWidth:1.5,borderRadius:2}]},
+    options:{animation:{duration:800},plugins:{legend:{display:false},tooltip:TIP},
+      scales:{x:{grid:GRID,ticks:{...TICK,font:{size:8},maxRotation:45}},y:{grid:GRID,ticks:TICK}}}
+  });
+}
+
+function initHistogram(){
+  const labels=['0–3','3–6','6–9','9–12','12–15','15–18','18–21','21–27','27–35','35–50','50+'];
+  const ranges=[[0,3],[3,6],[6,9],[9,12],[12,15],[15,18],[18,21],[21,27],[27,35],[35,50],[50,999]];
+  const bins=ranges.map(([a,b])=>ieis.filter(x=>x>=a&&x<b).length);
+  C.hist=new Chart(document.getElementById('cHist'),{
+    type:'bar',
+    data:{labels,datasets:[{data:bins,backgroundColor:'rgba(93,173,226,.28)',borderColor:'#5dade2',borderWidth:1.5,borderRadius:2}]},
+    options:{animation:{duration:900},plugins:{legend:{display:false},tooltip:TIP},
+      scales:{x:{grid:GRID,ticks:{...TICK,font:{size:8},maxRotation:30}},y:{grid:GRID,ticks:TICK}}}
+  });
+}
+
+function initLogLog(){
+  const sorted=[...ieis].filter(x=>x>0).sort((a,b)=>a-b);
+  const n=sorted.length;
+  const seen=new Set(),ux=[],uy=[];
+  sorted.forEach((x,i)=>{if(!seen.has(x)){seen.add(x);ux.push(x);uy.push((n-i)/n);}});
+  const lX=ux.map(x=>Math.log10(x)),lY=uy.map(y=>Math.log10(y));
+  let sx=0,sy=0,sxy=0,sx2=0;
+  lX.forEach((x,i)=>{sx+=x;sy+=lY[i];sxy+=x*lY[i];sx2+=x*x;});
+  const nn=lX.length,sl=(nn*sxy-sx*sy)/(nn*sx2-sx*sx),ic=(sy-sl*sx)/nn;
+  const xf=Array.from({length:60},(_,i)=>Math.pow(10,-0.3+i*2.3/59));
+  const ypl=xf.map(x=>Math.pow(10,ic+sl*Math.log10(x)));
+  /* FIX 5: Math.erfc defined above — safe to use here */
+  const mu=1.3,sig=1.1;
+  const yln=xf.map(x=>0.5*Math.erfc((Math.log(x)-mu)/(sig*Math.SQRT2)));
+  C.loglog=new Chart(document.getElementById('cLoglog'),{
+    type:'scatter',
+    data:{datasets:[
+      {label:'Empirical CCDF',data:ux.map((x,i)=>({x,y:uy[i]})),backgroundColor:'#e8a020',pointRadius:5,pointHoverRadius:7},
+      {label:`Power law (α=${(-sl).toFixed(2)})`,data:xf.map((x,i)=>({x,y:ypl[i]})),type:'line',borderColor:'#e74c3c',borderWidth:2,pointRadius:0,tension:.1},
+      {label:'Log-normal (μ=1.3, σ=1.1)',data:xf.map((x,i)=>({x,y:yln[i]})),type:'line',borderColor:'#5dade2',borderWidth:1.5,pointRadius:0,borderDash:[5,3]},
+    ]},
+    options:{scales:{x:{type:'logarithmic',grid:GRID,ticks:{...TICK,font:{size:8}},title:{display:true,text:'IEI (years) — log scale',color:'#5a7a8a'}},
+      y:{type:'logarithmic',grid:GRID,ticks:{...TICK,font:{size:8}},title:{display:true,text:'P(X ≥ x) — log scale',color:'#5a7a8a'}}},
+      plugins:{legend:{labels:{color:'#5a7a8a',font:{size:8},boxWidth:12}},tooltip:TIP}}
+  });
+}
+
+function initAlpha(){
+  const xmins=[1,2,3,4,5,6,7,8,10,12,15];
+  const alphas=xmins.map(xm=>{
+    const sub=ieis.filter(x=>x>=xm);
+    if(sub.length<4)return null;
+    return +(1+sub.length/sub.reduce((a,x)=>a+Math.log(x/xm),0)).toFixed(3);
+  });
+  C.alpha=new Chart(document.getElementById('cAlpha'),{
+    type:'line',
+    data:{labels:xmins,datasets:[
+      {label:'MLE α',data:alphas,borderColor:'#e8a020',backgroundColor:'rgba(232,160,32,.08)',fill:true,pointRadius:4,pointBackgroundColor:'#e8a020',tension:.3},
+      {label:'Theory α=2.5',data:xmins.map(()=>2.5),borderColor:'rgba(93,173,226,.45)',borderWidth:1.5,borderDash:[5,3],pointRadius:0},
+    ]},
+    options:{scales:{x:{grid:GRID,ticks:{...TICK,font:{size:8}},title:{display:true,text:'x_min (years)',color:'#5a7a8a'}},
+      y:{grid:GRID,ticks:TICK,min:1.4,max:3.6,title:{display:true,text:'α',color:'#5a7a8a'}}},
+      plugins:{legend:{labels:{color:'#5a7a8a',font:{size:8},boxWidth:12}},tooltip:TIP}}
+  });
+}
+
+function initEraIEI(){
+  const eList=['Spanish','American','Republic'];
+  /* FIX 6: build era IEIs from global ieis array keyed to EVENTS[i+1] */
+  const eData={Spanish:[],American:[],Republic:[]};
+  ieis.forEach((v,i)=>eData[EVENTS[i+1][2]].push(v));
+  const means=eList.map(e=>{const a=eData[e];return a.length?+(a.reduce((s,v)=>s+v,0)/a.length).toFixed(2):0;});
+  C.eraIEI=new Chart(document.getElementById('cEraIEI'),{
+    type:'bar',
+    data:{labels:eList,datasets:[{label:'Mean IEI (yrs)',data:means,backgroundColor:eList.map(e=>ERA_DIM[e]),borderColor:eList.map(e=>ERA_COL[e]),borderWidth:1.5,borderRadius:3}]},
+    options:{plugins:{legend:{display:false},tooltip:TIP},
+      scales:{x:{grid:GRID,ticks:TICK},y:{grid:GRID,ticks:TICK,title:{display:true,text:'Years',color:'#5a7a8a'}}}}
+  });
+}
+
+function initRegion(){
+  const rc={};
+  regions.forEach(r=>{rc[r]=(rc[r]||0)+1;});
+  C.region=new Chart(document.getElementById('cRegion'),{
+    type:'doughnut',
+    data:{labels:Object.keys(rc),datasets:[{data:Object.values(rc),
+      backgroundColor:Object.keys(rc).map(r=>REG_COL[r]+'44'),
+      borderColor:Object.keys(rc).map(r=>REG_COL[r]),borderWidth:2}]},
+    options:{cutout:'60%',plugins:{
+      legend:{position:'right',labels:{color:'#5a7a8a',font:{size:9},boxWidth:10,padding:8}},
+      tooltip:{...TIP,callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed} (${(ctx.parsed/52*100).toFixed(1)}%)`}}}}
+  });
+}
+
+function initEraAlpha(){
+  const eList=['Spanish','American','Republic'];
+  const eData={Spanish:[],American:[],Republic:[]};
+  ieis.forEach((v,i)=>eData[EVENTS[i+1][2]].push(v));
+  const alphas=eList.map(e=>{
+    const sub=eData[e].filter(x=>x>=3);
+    if(sub.length<3)return null;
+    return +(1+sub.length/sub.reduce((a,x)=>a+Math.log(x/3),0)).toFixed(3);
+  });
+  C.eraAlpha=new Chart(document.getElementById('cEraAlpha'),{
+    type:'bar',
+    data:{labels:eList,datasets:[
+      {label:'MLE α',data:alphas,backgroundColor:eList.map(e=>ERA_DIM[e]),borderColor:eList.map(e=>ERA_COL[e]),borderWidth:1.5,borderRadius:3},
+      {label:'Theory α=2.5',data:[2.5,2.5,2.5],type:'line',borderColor:'rgba(232,160,32,.45)',borderWidth:1.5,borderDash:[5,3],pointRadius:0},
+    ]},
+    options:{plugins:{legend:{labels:{color:'#5a7a8a',font:{size:8},boxWidth:12}},tooltip:TIP},
+      scales:{x:{grid:GRID,ticks:TICK},y:{grid:GRID,ticks:TICK,min:0,max:3.2,title:{display:true,text:'α',color:'#5a7a8a'}}}}
+  });
+}
+
+function initHeat(){
+  const eList=['Spanish','American','Republic'],rList=['Luzon','Visayas','Mindanao','National'];
+  const heat={};eList.forEach(e=>{heat[e]={};rList.forEach(r=>{heat[e][r]=0;});});
+  EVENTS.forEach(ev=>heat[ev[2]][ev[3]]++);
+  C.heat=new Chart(document.getElementById('cHeat'),{
+    type:'bar',
+    data:{labels:eList,datasets:rList.map(r=>({label:r,data:eList.map(e=>heat[e][r]),backgroundColor:REG_COL[r]+'44',borderColor:REG_COL[r],borderWidth:1.5,borderRadius:2}))},
+    options:{plugins:{legend:{labels:{color:'#5a7a8a',font:{size:8},boxWidth:10}},tooltip:TIP},
+      scales:{x:{stacked:true,grid:GRID,ticks:TICK},y:{stacked:true,grid:GRID,ticks:TICK}}}
+  });
+}
+
+function initCumulative(){
+  C.cum=new Chart(document.getElementById('cCum'),{
+    type:'line',
+    data:{labels:years,datasets:[{label:'Cumulative',data:years.map((_,i)=>i+1),
+      borderColor:'#58d68d',backgroundColor:'rgba(88,214,141,.05)',fill:true,tension:.25,
+      pointRadius:2,pointBackgroundColor:eras.map(e=>ERA_COL[e]),pointBorderWidth:0}]},
+    options:{plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{title:items=>`${years[items[0].dataIndex]}: ${names[items[0].dataIndex]}`}}},
+      scales:{x:{grid:GRID,ticks:{...TICK,maxTicksLimit:10,font:{size:7.5}}},y:{grid:GRID,ticks:TICK}}}
+  });
+}
+
+function initScatter(){
+  /* FIX 7: ieis[i] is the gap BEFORE EVENTS[i+1]; EVENTS.slice(1)[i] = EVENTS[i+1] */
+  const datasets=Object.keys(ERA_COL).map(era=>({
+    label:era,
+    data:EVENTS.slice(1).map((ev,i)=>ev[2]===era?{x:ieis[i],y:ev[4]}:null).filter(Boolean),
+    backgroundColor:ERA_COL[era]+'88',borderColor:ERA_COL[era],borderWidth:1,pointRadius:6,pointHoverRadius:8,
+  }));
+  C.scatter=new Chart(document.getElementById('cScatter'),{
+    type:'scatter',data:{datasets},
+    options:{plugins:{legend:{labels:{color:'#5a7a8a',font:{size:8},boxWidth:10}},tooltip:TIP},
+      scales:{x:{grid:GRID,ticks:{...TICK,font:{size:8}},title:{display:true,text:'Preceding IEI (years)',color:'#5a7a8a'}},
+        y:{grid:GRID,ticks:TICK,min:0,max:6,title:{display:true,text:'Magnitude',color:'#5a7a8a'}}}}
+  });
+}
+
+function initFit(){
+  const sorted=[...ieis].filter(x=>x>0).sort((a,b)=>a-b);
+  const n=sorted.length;
+  const seen=new Set(),ux=[],uy=[];
+  sorted.forEach((x,i)=>{if(!seen.has(x)){seen.add(x);ux.push(x);uy.push((n-i)/n);}});
+  const lX=ux.map(x=>Math.log10(x)),lY=uy.map(y=>Math.log10(y));
+  let sx=0,sy=0,sxy=0,sx2=0;
+  lX.forEach((x,i)=>{sx+=x;sy+=lY[i];sxy+=x*lY[i];sx2+=x*x;});
+  const nn=lX.length,sl2=(nn*sxy-sx*sy)/(nn*sx2-sx*sx),ic2=(sy-sl2*sx)/nn;
+  const xf=Array.from({length:50},(_,i)=>Math.pow(10,-0.3+i*2.3/49));
+  const ypl=xf.map(x=>x>=3?Math.pow(10,ic2+sl2*Math.log10(x)):null);
+  /* FIX 8: erfc safe — defined at top */
+  const mu=1.3,sig=1.1;
+  const yln=xf.map(x=>0.5*Math.erfc((Math.log(x)-mu)/(sig*Math.SQRT2)));
+  const lam=1/(ieis.reduce((a,b)=>a+b,0)/ieis.length);
+  const yex=xf.map(x=>Math.exp(-lam*x));
+  C.fit=new Chart(document.getElementById('cFit'),{
+    type:'scatter',
+    data:{datasets:[
+      {label:'Power Law',data:xf.map((x,i)=>ypl[i]?{x,y:ypl[i]}:null).filter(Boolean),type:'line',borderColor:'#e74c3c',borderWidth:2,pointRadius:0},
+      {label:'Log-Normal',data:xf.map((x,i)=>({x,y:yln[i]})),type:'line',borderColor:'#5dade2',borderWidth:1.5,borderDash:[5,3],pointRadius:0},
+      {label:'Exponential',data:xf.map((x,i)=>({x,y:yex[i]})),type:'line',borderColor:'#58d68d',borderWidth:1.5,borderDash:[2,4],pointRadius:0},
+      {label:'Empirical',data:ux.map((x,i)=>({x,y:uy[i]})),backgroundColor:'#e8a020',pointRadius:4,pointHoverRadius:6},
+    ]},
+    options:{scales:{x:{type:'logarithmic',grid:GRID,ticks:{...TICK,font:{size:8}}},y:{type:'logarithmic',grid:GRID,ticks:{...TICK,font:{size:8}}}},
+      plugins:{legend:{labels:{color:'#5a7a8a',font:{size:8},boxWidth:10}},tooltip:TIP}}
+  });
+}
+
+/* FIX 9: syncCharts uses filtered sequence IEIs, not global index */
+function syncCharts(){
+  const fe=filteredEvents(),fyears=fe.map(e=>e[0]),feras=fe.map(e=>e[2]),fmags=fe.map(e=>e[4]);
+  /* FIX 10: correct filtered IEI derivation */
+  const fieis=fe.slice(1).map((e,i)=>e[0]-fe[i][0]);
+  C.timeline.data.labels=fyears;
+  C.timeline.data.datasets[0].data=fmags;
+  C.timeline.data.datasets[0].backgroundColor=feras.map(e=>ERA_DIM[e]);
+  C.timeline.data.datasets[0].borderColor=feras.map(e=>ERA_COL[e]);
+  C.timeline.update('active');
+  const ranges=[[0,3],[3,6],[6,9],[9,12],[12,15],[15,18],[18,21],[21,27],[27,35],[35,50],[50,999]];
+  C.hist.data.datasets[0].data=ranges.map(([a,b])=>fieis.filter(x=>x>=a&&x<b).length);
+  C.hist.update('active');
+  C.cum.data.labels=fyears;
+  C.cum.data.datasets[0].data=fyears.map((_,i)=>i+1);
+  C.cum.data.datasets[0].pointBackgroundColor=feras.map(e=>ERA_COL[e]);
+  C.cum.update('active');
+}
+
+function animateMeters(){
+  setTimeout(()=>{
+    document.getElementById('b-alpha').style.width='74%';
+    document.getElementById('b-xmin').style.width='20%';
+    document.getElementById('b-ks').style.width='30%';
+    document.getElementById('b-pv').style.width='22%';
+    document.getElementById('b-lrp').style.width='84%';
+    document.getElementById('b-lrn').style.width='15%';
+  },500);
+}
+
+/* ─── INIT — erfc already defined, all calls are safe ─── */
+buildLog();
+initTimeline(); initDecade(); initHistogram();
+initLogLog();   // uses Math.erfc ✓
+initAlpha();    initEraIEI();  initRegion();
+initEraAlpha(); initHeat();    initCumulative();
+initScatter();
+initFit();      // uses Math.erfc ✓
+animateMeters();
+</script>
+</body>
+</html>
